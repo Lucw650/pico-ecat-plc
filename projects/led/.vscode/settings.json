@@ -1,0 +1,17 @@
+{
+  // Save everything before a task starts: otherwise the script builds the version on disk.
+  "task.saveBeforeRun": "always",
+  "VsCodeTaskButtons.showCounter": false,
+  "VsCodeTaskButtons.tasks": [
+    {
+      "label": "$(zap) Flash",
+      "task": "Flash",
+      "tooltip": "Compile the ST project, build the firmware and flash it"
+    },
+    {
+      "label": "$(tools) Build",
+      "task": "Build",
+      "tooltip": "Compile the ST project and build the firmware, no flashing"
+    }
+  ]
+}

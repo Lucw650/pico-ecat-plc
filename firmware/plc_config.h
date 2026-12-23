@@ -1,0 +1,67 @@
+/*
+ * plc_config.h - firmware settings (PLC runtime + EtherCAT I/O).
+ * See docs/how_it_works.txt.
+ */
+#ifndef PLC_CONFIG_H
+#define PLC_CONFIG_H
+
+/* ---- Board: set by CMake (PLC_BOARD), do not change here ----
+ *   PLC_ETHERCAT   1 = EtherCAT and GPIO   0 = GPIO only
+ *   PLC_EXT_W5500  1 = Pico 2 W with an external W5500 (EtherCAT, no LED)
+ *   PLC_PICO2W     1 = Pico 2 W without EtherCAT (LED through the Wi-Fi chip) */
+#ifndef PLC_ETHERCAT
+#define PLC_ETHERCAT         1
+#define PLC_PICO2W           0
+#define PLC_EXT_W5500        0
+#define PLC_BOARD_NAME       "W55RP20"
+#endif
+
+/* ---- EtherCAT (core 1) ---- */
+#define ECAT_CYCLE_US        2000u      /* free-running cycle, no DC needed for I/O */
+#define ECAT_DRIVE_CYCLE_NS  4000000u   /* with a CiA402 drive on the bus: cycle of the
+                                           whole bus, with DC (AS715N: only 4 ms)   */
+#define ECAT_AXES_MAX        4          /* CiA402 drives, in cable order            */
+#define ECAT_SPI_HZ          15625000u  /* PIO SPI to the W5500, at most (12.5 MHz
+                                           on the RP2350: whole divider of 150 MHz) */
+#define ECAT_RESTART_US      2000000u   /* this long ecat_recover < 0: full
+                                           restart of the bus                       */
+#define ECAT_SETTLE_US       500000u    /* after OP: this long no messages about
+                                           the communication per module             */
+
+/* ---- PLC (core 0) ---- */
+#define PLC_AUTOSTART        1   /* 1 = RUN by itself when the addresses match;
+                                    0 = wait for 'r'                               */
+/* Start without EtherCAT:
+ *   1 = a program with bus addresses waits PLC_BUS_WAIT_MS for the bus and then
+ *       starts without it: bus inputs and %IX90.0 are 0. When the bus comes up
+ *       later it is used from then on (its addresses are checked at that
+ *       moment; an error stops the PLC).
+ *   0 = a program with bus addresses only starts when the bus is in OP
+ * A program without bus addresses always starts at once. */
+#define PLC_START_WITHOUT_BUS 1
+#define PLC_BUS_WAIT_MS      5000u
+#define PLC_TICK_MIN_US      1000u  /* smallest tick; the tick is the GCD of the
+                                       task intervals (task of 0 = every tick)     */
+#define PLC_TICK_DEFAULT_US  10000u /* tick when all tasks have interval 0         */
+#define PLC_STALE_TICKS      3   /* core 1 sets the outputs to 0 when core 0 gave
+                                    no output image for this many ticks            */
+
+/* Address check at startup:
+ *   1 = a %IX/%QX/%IW/%QW that does not exist (bus or local GPIO), or %M, %IB, %ID, ...: the program
+ *       does not start (STOP with a message)
+ *   0 = only a warning; such a variable reads 0 and writes nowhere */
+#define PLC_ADDRESS_CHECK    1
+
+/* Expected setup: the I/O modules (without couplers such as the EK1100) in
+ * cable order, as { vendor, product }. If the bus differs, all outputs stay
+ * off and the PLC does not start. Empty = the setup of the first start
+ * applies; a later restart must match it.
+ * At startup the firmware prints the table it found, ready to paste here.
+ * Every line ends with a comma (the last one too). Example:
+ *   #define PLC_EXPECTED_MODULES \
+ *       { 0x00000002, 0x03EC3052 },  \
+ *       { 0x00000B95, 0x00001002 },
+ */
+#define PLC_EXPECTED_MODULES /* empty */
+
+#endif

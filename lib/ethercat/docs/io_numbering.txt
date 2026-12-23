@@ -1,0 +1,30 @@
+NUMBERING OF THE I/O
+====================
+As of 22-12-2026.
+
+Numbers always follow the cable order. Couplers without process data (EK1100)
+do not count. There are two ways to count:
+
+1. I/O API (ecat_io.h)
+   All channels of the same kind are numbered through without gaps:
+   ecat_io_do_set(n, ...), ecat_io_di_get(n), ecat_io_ao_set(n, ...),
+   ecat_io_ai_get(n, ...). See io_api_usage.txt, 4.
+   Or per module: module number + channel, see io_api_usage.txt, 5.
+
+2. PLC addresses (%IX, %QX, %IW, %QW)
+   Every module starts on a new byte (digital) or a new word (analog).
+   See docs/how_it_works.txt in the root of the repo, 6.
+
+Example: EL1004 followed by EL1004, second channel of the second module:
+   I/O API: DI 5          PLC: %IX1.1
+
+
+WHEN THE SETUP CHANGES
+----------------------
+If a module is added or removed, the numbers of everything behind it shift. The
+I/O API does not notice this: a program then switches a different output.
+
+The PLC firmware compares vendor and product per position with
+PLC_EXPECTED_MODULES (firmware/plc_config.h) and keeps the bus outputs at 0 on a
+difference. This only protects after power-up if that table is filled in; it is
+empty by default. Swapping two modules of the same type is not noticed.

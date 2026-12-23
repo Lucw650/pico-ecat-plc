@@ -1,0 +1,205 @@
+I/O API MANUAL (digital and analog I/O modules)
+===============================================
+14-12-2026. Header: src/ecat_io.h.
+
+
+1. PRINCIPLE
+------------
+- For modules with digital (DO/DI) and analog (AO/AI) inputs and outputs.
+- Recognised automatically by ecat_io_bind():
+    AMSAMOTION EC2-IO16T          16 DO, 16 DI
+    Beckhoff EL1xxx               digital inputs
+    Beckhoff EL2xxx               digital outputs
+    Beckhoff EL3xxx               analog inputs
+    Beckhoff EL4xxx               analog outputs
+  Couplers (EK1100) have no process data and do not count.
+  Other Beckhoff terminals (EL5xxx encoder, EL6xxx, ...) are ignored.
+- The library keeps track of the modules itself (max ECAT_IO_MAX = 16 on 1
+  master), numbered 0, 1, ... in cable order.
+- Nothing blocks during operation: writing puts the value in the process image,
+  it goes out with the next ecat_pd_exchange. Reading gives the inputs of
+  the last ecat_pd_exchange.
+- The number of channels comes from the PDOs of the module itself:
+    digital:  every bit of a PDO entry = 1 channel (EL1004: 4 x 1 bit =
+              4 DI; EC2-IO16T: 0x7000:00 of 16 bits = 16 DO).
+              Without PDO info: every bit of the process data = 1 channel.
+    analog:   every 16-bit PDO entry = 1 channel (EL3162: 2 AI, EL4002: 2 AO).
+
+
+2. STARTUP
+----------
+ecat_io_bind() must come AFTER ecat_scan and BEFORE ecat_config_map.
+
+    #include "ecat_io.h"
+
+    ecat_init(&m, &hal);
+    ecat_scan(&m);                       /* -> PREOP                        */
+    n = ecat_io_bind(&m);                /* number of I/O modules (0 allowed) */
+    ecat_config_map(&m);                 /* also reads the PDOs of the terminals */
+    ecat_start_op(&m, 2000);
+
+The number of channels of terminals with CoE (EL3162, EL4002) is only known after
+ecat_config_map.
+
+
+3. THE CYCLIC LOOP
+------------------
+    for (;;) {
+        ecat_wait_cycle(&m);
+        ecat_pd_exchange(&m);
+        ecat_recover(&m);
+        ecat_io_process();               /* EVERY cycle: communication */
+        /* ... your own logic ... */
+    }
+
+
+4. CONTINUOUS NUMBERING (PLC STYLE) - the simplest way
+------------------------------------------------------
+All channels of the same kind are numbered through over the whole bus, in
+cable order. On the current setup (14-12-2026, with the
+EC2-IO16T at the front):
+
+    slave 0 EC2-IO16T DO 0..15, DI 0..15
+    slave 2 EL2004   DO 16..19        slave 5 EL1004   DI 16..19
+    slave 3 EL4002   AO 0..1          slave 6 EL1004   DI 20..23
+    slave 4 EL2004   DO 20..23        slave 7 EL3162   AI 0..1
+    (slave 1 = EK1100, slave 8 = AS715N)
+
+    ecat_io_do_set(21, 1);               DO21 high (2nd EL2004, channel 1)
+    ecat_io_do_get(21);                  last value set 0/1
+    ecat_io_di_get(22);                  DI22: 0/1 (2nd EL1004, channel 2)
+    ecat_io_ao_set(1, 7500);             AO1 to 7.5 V (value in mV)
+    int32_t mv;
+    r = ecat_io_ai_get(0, &mv);          AI0 in mV, for r see chapter 6
+    ecat_io_do_count() / di_count() / ao_count() / ai_count()
+    io = ecat_io_locate(out, analog, n, &ch)
+                                         which module/channel is number n
+
+Return for a number that does not exist: ECAT_ERR_NOTFOUND.
+Note: if a terminal is added, the numbers behind it shift.
+
+
+5. PER MODULE
+-------------
+Digital (channel n = bit n):
+    ecat_io_set(0, 3, 1);                DO3 of module 0 high
+    ecat_io_toggle(0, 3);                invert DO3
+    ecat_io_write(0, 0x0F);              all DO at once
+    ecat_io_write_mask(0, 0x03, 0x1);    only change DO0..1
+    ecat_io_get_outputs(0);              last value set
+    ecat_io_read(3);                     all DI of module 3
+    ecat_io_get(3, 2);                   DI2 of module 3: 0/1 or <0
+
+Analog:
+    ecat_io_aout_set(1, 0, 5000);        AO0 of module 1 to 5 V
+    ecat_io_aout_raw(1, 0, 0x4000);      raw (0x7FFF = full scale)
+    ecat_io_aout_get(1, 0, &v);          last value set
+    ecat_io_ain_get(5, 1, &mv);          AI1 of module 5
+    ecat_io_ain_raw(5, 1, &raw);         raw
+    ecat_io_ain_status(5, 1);            full status word
+
+Return: 0 = OK, ECAT_ERR_NOTFOUND (no module with this number),
+ECAT_ERR_PARAM (channel out of range, or wrong kind of module).
+
+
+6. ANALOG VALUES
+----------------
+The unit follows from the type number (ecat_io_unit):
+    mV: EL300x/310x ±10 V, EL306x/316x 0..10 V, EL400x/410x 0..10 V,
+        EL403x/413x ±10 V
+    uA: EL301x/304x/311x/314x 0..20 mA, EL302x/305x/312x/315x 4..20 mA,
+        EL401x/411x 0..20 mA, EL402x/412x 4..20 mA
+    raw: all others (e.g. EL32xx temperature): value = raw number
+Raw 0x7FFF = full scale. Outputs are limited to -32768..32767 raw.
+
+ecat_io_ain_get / ecat_io_ai_get return:
+    0                value in order
+    >0               value read, but fault bits are set:
+                     ECAT_IO_AI_UNDERRANGE 0x01, ECAT_IO_AI_OVERRANGE 0x02,
+                     ECAT_IO_AI_ERROR 0x40 (wire break, ...),
+                     ECAT_IO_AI_TXPDO_STATE 0x4000 (value invalid)
+    ECAT_ERR_STATE   communication not in order (value = the last one)
+Limit bits (ECAT_IO_AI_LIMIT1/2) and the toggle bit are only in
+ecat_io_ain_status.
+
+Both Beckhoff object layouts work (measured 14-12-2026):
+    old (present here):  EL3162 value 0x3101:02 + status byte 0x3101:01,
+                         EL4002 output 0x7000:01
+    new:                 value 0x6000+0x10*n:11, status bits :01..:10,
+                         output 0x7000+0x10*n:11
+
+
+7. STATUS
+---------
+    ecat_io_ok(io)          1 = slave in OP and communication in order
+    ecat_io_errors(io)      total number of bad cycles (WKC)
+    ecat_io_count()         number of modules
+    ecat_io_slave(io)       slave index on the bus
+    ecat_io_kind(io)        ECAT_IO_DIGITAL / _ANALOG_IN / _ANALOG_OUT
+    ecat_io_name(io,buf,n)  "EL2004", "EC2-IO16T", ...
+    ecat_io_num_outputs/inputs(io)   number of DO/DI
+    ecat_io_num_aout/ain(io)         number of AO/AI
+    ecat_io_find_alias(a)   module number with Alias ID a (register 0x0012)
+    ecat_io_out_ptr(io), ecat_io_in_ptr(io)   raw process data
+
+ecat_io_ok only becomes 0 after ECAT_IO_BAD_CYCLES (3) consecutive bad cycles.
+Reason: the EC2-IO16T rejected ~1 in 3 writes to the outputs, but
+never twice in a row.
+
+Solved 17-12-2026. Measured with the shuttle test (W55RP20, 4 ms): previously 83
+errors per 250 cycles, now 0 errors in 15750 cycles. DO0 switches correctly
+on the module. Still to be checked: whether the watchdog switches the DO off
+(cable disconnected).
+Cause (derived from the datasheet and ESI): the module has an ASIX
+AX58100 in Digital I/O mode. The SII asks for a SyncManager of 2 bytes at 0x0F00.
+It alternates between 3 buffers (0x0F00, 0x0F02, 0x0F04), but the output
+register only extends to 0x0F03.
+ecat_io_bind now reads register 0x0152 (pin direction). If that is 0xFF00 (IO16..31
+= output): FMMU 2 bytes at 0x0F02, SM2 1 byte at 0x0F03 (0x44, with
+watchdog). Otherwise the setting from the SII is kept.
+    ecat_io_out_direct(io)  1 = new setting, 0 = the one from the SII
+    ecat_io_dio_cfg(io)     register 0x0152
+
+At startup the Beckhoff terminals without CoE (EL1004/EL2004) report
+about 11 bad cycles (~20 ms) before they are in order; 0 after that.
+
+On loss of communication the API does nothing with the outputs. The SM watchdog
+of the module (100 ms by default) switches them off itself, and on ecat_stop
+the module goes to INIT.
+
+
+8. WHAT CHANGED IN THE MASTER (for the Beckhoff terminals)
+----------------------------------------------------------
+- Terminals without CoE (EL1004/EL2004): the PDOs are read from the EEPROM (SII,
+  categories TXPDO/RXPDO) during ecat_scan.
+- An assigned PDO that does not exist (EL4002: 0x1C13:00 = 1, but
+  0x1C13:01 does not exist) or a missing 0x1C12/0x1C13 = no PDOs.
+- An unused PD SyncManager gets the address from the SII (length 0, not
+  active); otherwise the EL4002 refuses SAFEOP with AL code 0x001E.
+- Terminals without CoE with several SyncManagers per direction (EL2809, EL2889,
+  EL2872, EL2409, EL2489: 2 x 8 outputs): all of them are configured, adjacent
+  ones through 1 FMMU. Before 22-12-2026 only the first 8 outputs worked.
+  Tested in simulation (tests/sim_do16_test.c), NOT yet on hardware.
+- ECAT_MAX_PDO_ENTRIES 16 -> 32; more entries no longer give an error.
+- DC now also works with a branch (EK1100: terminals on port 3, drive
+  on port 1).
+
+
+9. OTHER MODULES
+----------------
+Add another digital type (other manufacturer), BEFORE ecat_io_bind:
+
+    ecat_io_type_add(vendor, product, out_bytes, in_bytes);
+
+product 0 = all products of that vendor. out_bytes/in_bytes are
+only used for a module without CoE whose EEPROM gives length 0.
+Own types take precedence over the built-in ones.
+
+
+10. LIMITATIONS
+---------------
+- Max 16 modules (ECAT_IO_MAX, can be raised with -D), 1 master.
+- Value functions per module cover at most 32 digital channels.
+- Analog: 16-bit channels only.
+- Not thread-safe: call from the thread of the loop.
+- On the W55RP20: call everything on core 1.

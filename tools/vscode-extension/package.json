@@ -1,0 +1,115 @@
+{
+  "name": "pico-ecat-plc",
+  "displayName": "Pico ECAT PLC",
+  "description": "Create, open, build and flash ST projects for the W55RP20, RP2040 and Pico 2 W from the activity bar",
+  "version": "0.7.0",
+  "publisher": "local",
+  "private": true,
+  "license": "MIT",
+  "engines": { "vscode": "^1.80.0" },
+  "categories": ["Other"],
+  "main": "./extension.js",
+  "activationEvents": [],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Build and Flash run scripts."
+    }
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        { "id": "picoEcatPlc", "title": "Pico ECAT PLC", "icon": "icon.svg" }
+      ]
+    },
+    "views": {
+      "picoEcatPlc": [
+        { "id": "picoEcatPlc.actions", "name": "Project", "icon": "icon.svg" }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(new-folder) New project](command:picoEcatPlc.newProject)\n[$(folder-opened) Open project](command:picoEcatPlc.openProject)"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(circuit-board) Board: W55RP20](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board == w55rp20"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(circuit-board) Board: RP2040](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board == rp2040"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(circuit-board) Board: Pico 2 W](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board == pico2w"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(circuit-board) Board: Pico 2 W + W5500](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board == pico2w_w5500"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(warning) Board: unknown, choose one](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board != w55rp20 && picoEcatPlc.board != rp2040 && picoEcatPlc.board != pico2w && picoEcatPlc.board != pico2w_w5500"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "[$(tools) Build](command:picoEcatPlc.build)\n[$(zap) Flash](command:picoEcatPlc.flash)",
+        "when": "picoEcatPlc.hasProject"
+      },
+      {
+        "view": "picoEcatPlc.actions",
+        "contents": "Open an ST project to build and flash.",
+        "when": "!picoEcatPlc.hasProject"
+      }
+    ],
+    "commands": [
+      { "command": "picoEcatPlc.newProject", "title": "New project", "category": "Pico ECAT PLC", "icon": "$(new-folder)" },
+      { "command": "picoEcatPlc.openProject", "title": "Open project", "category": "Pico ECAT PLC", "icon": "$(folder-opened)" },
+      { "command": "picoEcatPlc.selectBoard", "title": "Select board", "category": "Pico ECAT PLC", "icon": "$(circuit-board)" },
+      { "command": "picoEcatPlc.build", "title": "Build", "category": "Pico ECAT PLC", "icon": "$(tools)" },
+      { "command": "picoEcatPlc.flash", "title": "Flash", "category": "Pico ECAT PLC", "icon": "$(zap)" }
+    ],
+    "taskDefinitions": [
+      { "type": "picoEcatPlc", "required": ["action"], "properties": { "action": { "type": "string", "description": "Build or Flash" } } }
+    ],
+    "problemMatchers": [
+      {
+        "name": "pico-ecat-plc-st",
+        "owner": "pico-ecat-plc-st",
+        "source": "STruC++",
+        "fileLocation": "absolute",
+        "pattern": {
+          "regexp": "^(ERROR|WARNING) (.+?):(\\d+):(\\d+): (.*)$",
+          "severity": 1,
+          "file": 2,
+          "line": 3,
+          "column": 4,
+          "message": 5
+        }
+      }
+    ],
+    "configuration": {
+      "title": "Pico ECAT PLC",
+      "properties": {
+        "picoEcatPlc.repoPath": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "description": "Folder of the pico-ecat-plc repo (with tools/ and projects/). Empty: searched from the open folder, otherwise asked."
+        },
+        "picoEcatPlc.bashPath": {
+          "type": "string",
+          "default": "C:\\Program Files\\Git\\bin\\bash.exe",
+          "scope": "machine",
+          "description": "bash.exe of Git for Windows."
+        }
+      }
+    }
+  }
+}

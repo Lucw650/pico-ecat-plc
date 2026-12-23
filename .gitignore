@@ -1,0 +1,24 @@
+# build output
+build/
+firmware/build/
+firmware/build-rp2040/
+firmware/build-pico2w/
+firmware/build-pico2w-w5500/
+
+# C++ of the last ST project built (tools/st_flash.sh)
+firmware/generated/
+*.o
+*.d
+*.uf2
+*.elf
+*.exe
+
+# editor
+*.swp
+*~
+.vscode/
+!firmware/.vscode/
+!projects/*/.vscode/
+
+# packaged VS Code extension (tools/vscode-extension/pack.ps1)
+*.vsix

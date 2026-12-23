@@ -1,0 +1,361 @@
+PLC PROGRAM (STRUC++) WITH THE ETHERCAT I/O ON THE W55RP20
+==========================================================
+As of 22-12-2026. Describes the firmware as it is built in this repo.
+
+Settings:         firmware/plc_config.h
+ST projects:      projects/README.md
+I/O API:          lib/ethercat/src/ecat_io.h, lib/ethercat/docs/io_api_usage.txt
+Numbering:        chapter 6, lib/ethercat/docs/io_numbering.txt
+
+Contents
+  1. Goal and limits
+  2. The compiler
+  3. Overview
+  4. Division over the two cores
+  5. The runtime on core 0
+  6. Numbering of %IX, %QX, %IW and %QW
+  7. Start, STOP and faults
+  8. Workflow: from ST to firmware
+  9. What was tested
+  10. Licence
+  11. Limitations
+  12. SDO writes from the program
+  13. Drives with the MC_ blocks
+  14. Sources
+
+
+1. GOAL AND LIMITS
+==================
+A PLC program in IEC 61131-3 addresses the EtherCAT I/O and the GPIO pins of
+the W55RP20 with the usual addresses:
+
+  %IX, %IB   digital inputs (bit, byte)
+  %QX, %QB   digital outputs (bit, byte)
+  %IW        analog input, INT    (EtherCAT: unit of the module, mV or uA;
+                                   GPIO: mV)
+  %QW        analog output, INT   (EtherCAT only, unit of the module)
+
+Limits:
+  - Inputs and outputs only.
+  - Runs on the W55RP20 and on the Raspberry Pi Pico 2 W (RP2350) with an
+    external W5500: EtherCAT and GPIO.
+  - Runs on the Raspberry Pi Pico (RP2040) and Pico 2 W: GPIO only.
+  - The board is chosen per project, see projects/README.md. The chapters on
+    EtherCAT apply to the boards with a W5500 only.
+  - Programming in Structured Text, with the scripts and buttons of this repo.
+
+
+2. THE COMPILER
+===============
+STruC++, the compiler of OpenPLC v4, turns ST into plain C++17. It is taken from
+the VS Code extension autonomylogic.strucpp-vscode, version 1.0.0;
+strucpp/include holds the matching runtime headers.
+
+
+3. OVERVIEW
+===========
+  ST project -> STruC++ -> firmware/generated/*.cpp, *.hpp
+             -> pico-sdk (CMake) -> pico_ecat_plc.uf2
+
+  firmware/main.c            startup; core 1: EtherCAT loop
+  firmware/main_gpio.c       the same without EtherCAT: core 1 only guards the outputs
+  firmware/io_image.c        image shared by the cores, log
+  firmware/local_io.c        GPIO pins as PLC I/O
+  firmware/plc_runtime.cpp   core 0: scan, tasks, address check, USB console
+  firmware/plc_sdo.cpp       SDO writes from the program, core 0 -> core 1
+  firmware/plc_axis.cpp      drives: words of the MC_ blocks, core 0 <-> core 1
+  lib/ethercat/              EtherCAT master and I/O API
+
+CMake finds the header and the class of the CONFIGURATION in the generated
+code by itself.
+
+
+4. DIVISION OVER THE TWO CORES
+==============================
+  core 0                                   core 1
+  ------                                   ------
+  every tick (e.g. 10 ms):                 every EtherCAT cycle (2 or 4 ms):
+    shared image -> PLC inputs               ecat_wait_cycle
+    read GPIO inputs                         ecat_pd_exchange
+    tasks that are due                       ecat_recover
+    PLC outputs -> shared image              ecat_io_process
+    write GPIO outputs                       DI/AI -> shared image
+  between the ticks:                         shared image -> DO/AO
+    USB console and log                    timer every 5 ms:
+                                             guard on the GPIO outputs
+
+  - EtherCAT cycle: ECAT_CYCLE_US = 2000, free-running, without DC. With a CiA402
+    drive on the bus: ECAT_DRIVE_CYCLE_NS = 4 ms, with DC, for all slaves.
+  - The outputs are written to the modules every cycle.
+  - The shared image is protected with a hardware spinlock, held only during
+    a memcpy, so core 1 never waits long.
+  - Only core 1 calls ecat_* (not thread-safe).
+
+
+5. THE RUNTIME ON CORE 0
+========================
+STruC++ generates a table locatedVars[] with area, size, address and a pointer
+to the value of every variable with an address, and a configuration with the
+tasks and their programs.
+
+Per tick, in RUN:
+  1. Copy the input image and advance the IEC time by the scheduled time since
+     the previous tick (used by TON/TOF/TP).
+  2. Set the clock byte %IB93, read the GPIO pins, fill the input variables.
+  3. Run the tasks that are due.
+  4. Collect the output variables; hand them to core 1 and to the GPIO pins.
+
+Tick and tasks:
+  - Tick = greatest common divisor of the task intervals, at least 1 ms.
+    All intervals 0: tick 10 ms. A task with interval 0 runs every tick.
+  - Tasks run in the order in which they are declared; PRIORITY is not used and
+    a task is never interrupted by another one. Max 16 tasks.
+  - If a scan takes too long, ticks are skipped and counted ("late" in the
+    status), not caught up. The IEC time does stay correct.
+
+Address check before RUN (PLC_ADDRESS_CHECK = 1):
+  - An address that does not exist on the bus or as GPIO, %M, or a size other
+    than bit, byte or word: message per address, PLC stays in STOP.
+  - Two variables that write the same output: only a warning, the one declared
+    last wins.
+
+Console over USB (1 key): i status, v values, m monitor, r RUN, s STOP,
+u to BOOTSEL, x restart, h help.
+
+
+6. NUMBERING OF %IX, %QX, %IW AND %QW
+=====================================
+Continuous over the modules in cable order, but every module starts on a
+new byte (digital) or a new word (analog). Example:
+
+  module          channels         addresses
+  EL1004          4 DI             %IX0.0 - %IX0.3
+  EL1004          4 DI             %IX1.0 - %IX1.3
+  EC2-IO16T       16 DI / 16 DO    %IX2.0 - %IX3.7 / %QX0.0 - %QX1.7
+  EL2004          4 DO             %QX2.0 - %QX2.3
+  EL3162          2 AI             %IW0 - %IW1
+  EL4002          2 AO             %QW0 - %QW1
+
+Couplers (EK1100) do not count. The firmware prints the real table at startup.
+
+  0 - 89           modules on the bus (max 16 modules)
+  %IX90.0          1 = bus in OP, setup matches and all modules OK
+  %IX91.0 - 92.7   ecat_io_ok of module 0 - 15
+  %IB93            clock byte, see projects/README.md
+  %IW90 - %IW179   fault bits of the analog inputs (ECAT_IO_AI_FAULTS):
+                   %IW90 + n belongs to %IWn; -32768 = no communication
+  200 - 203        GPIO of the board (203: RP2040 only), see projects/README.md
+
+If a module is added at the front, all addresses behind it shift. Protection:
+  - PLC_EXPECTED_MODULES in plc_config.h: table with vendor and product of the
+    modules in cable order. If the bus differs, all bus outputs stay 0 and a
+    program with bus addresses does not run. The firmware prints the table it
+    found, ready to paste.
+  - The table is EMPTY by default. Then the setup found at the first start
+    after power-up applies, and only a change after that is noticed.
+  - Swapping two modules of the same type is not noticed.
+
+Unknown slaves (not recognised as an I/O module) get no addresses; the firmware
+prints "slave n unknown: ignored, no addresses". If the PDO mapping of such a
+slave cannot be read or it refuses SAFEOP, it stays in PREOP and the I/O modules
+work without it. If it refuses OP, the I/O modules start as well and the firmware
+keeps trying to get it into OP; if it falls back to INIT, it is left alone until
+the next bus restart. PLC_EXPECTED_MODULES does not look at unknown slaves.
+
+CiA402 drives (object 1000 = 402; made for the StepperOnline AS715N) are started
+as "axis 0", "axis 1", ... in cable order: PDO mapping, DC, OP. State, error code
+and position go to the log. How the program uses them: see 13.
+With a drive the whole bus runs at 4 ms with DC (ECAT_DRIVE_CYCLE_NS) instead of
+2 ms. A drive that is missing or refuses does not block the I/O modules. When a
+drive comes back after a loss of power, the bus restarts: outputs are 0 meanwhile.
+In simulation only (lib/ethercat/tests/sim_cia402_test.c), not yet on hardware.
+
+
+7. START, STOP AND FAULTS
+=========================
+Start (PLC_AUTOSTART = 1):
+  - Program without bus addresses: RUN right away.
+  - Program with bus addresses: waits at most 5 s for the bus (PLC_BUS_WAIT_MS)
+    and then starts without it; bus inputs are 0. With PLC_START_WITHOUT_BUS = 0
+    it keeps waiting for the bus.
+  - If the bus comes up later, the bus addresses are checked at that moment.
+    An error puts the PLC in STOP.
+
+Behaviour:
+  - STOP ('s', wrong address, setup mismatch): the program does not run, all
+    outputs are 0, IEC time and clock byte stand still. 'r' = RUN.
+  - Program fault (array index out of bounds, NULL reference): state FAULT,
+    outputs 0, message. Only a restart ('x') helps.
+  - A module drops out: %IX90.0 and its bit in %IX91/92 become 0 and the
+    program keeps running. ecat_recover brings the module back to OP. The SM
+    watchdog of the module should switch off its outputs; not yet verified for
+    the EC2-IO16T (see io_api_usage.txt, 7).
+  - A slave stays lost for 2 s (ECAT_RESTART_US): core 1 restarts the bus.
+    During that time bus inputs and %IX90.0 are 0; the program keeps running and
+    must react to %IX90.0 itself.
+  - Core 0 hangs: after 3 ticks + 1 EtherCAT cycle core 1 sets the bus outputs
+    and the GPIO outputs to 0, until core 0 supplies new values.
+  - Drives (see 13): in all these cases (STOP, program fault, hang, bus restart) a
+    drive gets a quick stop and is switched off. It never switches on again by
+    itself: Enable of MC_Power must have been FALSE first.
+
+
+8. WORKFLOW: FROM ST TO FIRMWARE
+================================
+tools/st_flash.sh (or the Flash and Build buttons in VS Code) does everything:
+  1. Compile all .st files of the project together with tools/lsp_compile.js.
+     Adds the clock byte and, if missing, a default CONFIGURATION.
+  2. Replace firmware/generated/, only if step 1 succeeded.
+  3. Build with CMake and ninja.
+  4. Flash with picotool over USB (not with -n or Build).
+See projects/README.md.
+
+Note:
+  - Avoid variable names that are also a library function (e.g. AOUT from
+    OSCAT): the compiler then pulls that function in.
+  - A PROGRAM with located variables may only be instantiated once.
+
+
+9. WHAT WAS TESTED
+==================
+  - On the W55RP20 (22-12-2026): bus in OP, PLC RUN, heartbeat %QX1.6 blinks.
+  - On the Pico 2 W (23-12-2026): RUN and STOP, output GPIO22, input GPIO20 (open,
+    pull-up), %IW200, clock byte, refusal of EtherCAT addresses, flashing over USB,
+    LED %QX203.1 at 10 Hz (projects/led).
+    Not tested: the guard on the outputs when core 0 hangs.
+  - Pico 2 W with an external W5500: only built, not yet run on hardware.
+  - On the PC, with an early prototype: inputs, outputs, TON, LIMIT and two
+    tasks with different intervals.
+  - In simulation (lib/ethercat/tests/sim_do16_test.c): 16-channel output
+    terminals EL2809, EL2889, EL2872, EL2409, EL2489. Not yet on hardware.
+  - In simulation: SDO writes, from the ST block to the drive
+    (sim_sdo_job_test.c for the library part). Not yet on hardware.
+  - Size with projects/test: about 71 KB code, 53 KB RAM.
+
+No recorded test yet: timing under load, larger programs (strings, OSCAT),
+outputs when a cable is disconnected.
+
+
+10. LICENCE
+===========
+  - Own code: MIT, see LICENSE. Overview of all parts: README.md, Licence.
+  - STruC++ runtime headers (iec_*.hpp) and generated code:
+    GPL-3.0 WITH STruCpp-runtime-exception. The firmware may be delivered
+    under your own terms (the exception applies to code made by STruC++).
+  - The MC_ blocks (library plcopen-softmotion of STruC++) contain OpenSML,
+    GPL-3.0. They are only in the firmware when the program uses
+    them. Whether the exception above also covers OpenSML has not been checked.
+  - Have this checked legally before delivery to customers.
+
+
+11. LIMITATIONS
+===============
+  - No online monitoring or forcing in the editor. Values can be followed
+    with 'm' in the USB console.
+  - The network port is used entirely for EtherCAT. Ethernet to an HMI requires a
+    second network chip.
+  - No retain (persistent variables).
+  - No %M, and no 32-bit or 64-bit addresses (%ID, %QD, ...).
+  - RUN/STOP only over USB, not with an input or a button.
+
+
+12. SDO WRITES FROM THE PROGRAM
+===============================
+lib/st/etc_co_sdo.st holds ETC_CO_SdoWrite, ETC_CO_SdoWrite4 and
+ETC_CO_SdoWriteDWord, with the inputs, outputs and error codes of the CODESYS
+blocks of the same name. Copy the file into the project folder.
+
+  VAR
+    write : ETC_CO_SdoWrite;
+    win   : UDINT := 734;
+  END_VAR
+  write(xExecute := start, uiDevice := 1002, wIndex := 16#6067, bySubindex := 0,
+        udiTimeOut := 500, pBuffer := ADR(win), szSize := SIZEOF(win));
+  IF write.xDone THEN start := FALSE; END_IF;
+
+  - uiDevice: 1001 = first slave on the bus (slave 0 in the log), couplers count.
+  - Only slaves with CoE; the slave may be in PREOP, SAFEOP or OP.
+  - Core 1 does one small step per bus cycle, so the I/O and the program go on.
+  - One write at a time; other blocks stay xBusy until it is their turn.
+  - No bus, or setup mismatch: ETC_CO_OTHER_ERROR at once. A bus restart ends a
+    write in progress; nothing is repeated. PLC STOP does not stop a write that
+    was already handed to core 1.
+  - After ETC_CO_TIMEOUT or xAbort the slave may still have taken the value.
+  - Do not write an object that is in the PDO of the slave: the cyclic data
+    overwrites it.
+  - Write on an event, not every scan: many drives store parameters in memory
+    that wears out.
+
+Differences with CODESYS:
+  - pBuffer/szSize: one variable of 1, 2, 4 or 8 bytes. No ARRAY, STRUCT or
+    STRING, because STruC++ stores extra data with every element. With SIZEOF
+    these give ETC_CO_DATA_OVERFLOW. Do not fill in the size of an ARRAY by hand:
+    that is not noticed and sends wrong data.
+  - ADR() of a VAR_EXTERNAL does not compile: use a variable of the program.
+  - SdoWrite4 and SdoWriteDWord: length 1, 2 or 4, not 3.
+  - No library prefix (IODrvEtherCAT.), one master (usiCom = 1).
+
+
+13. DRIVES WITH THE MC_ BLOCKS
+==============================
+The MC_ blocks come with STruC++ (library plcopen-softmotion, on top of OpenSML,
+GPL-3.0). lib/st/etc_axis.st connects them to a drive on the bus; copy it into the
+project folder. Example: projects/MC_AB.
+
+  MC_ blocks -> AXIS_REF_SM3 -> ETC_AxisDS402 -> guard on core 1 -> PDO -> drive
+
+  drive(Axis := ax, iAxis := 0);          first, every scan
+  power(Axis := ax, Enable := ...);       then the MC_ blocks, always in this order:
+  reset(...); stop(...); move(...); home(...);
+
+Everything is in user units of the drive (607A, 6081, 6083, 6084); the scaling is
+set on the drive. Values of 0 for Acceleration/Deceleration keep those of the drive.
+
+Guard (lib/ethercat/src/ecat_axis_guard.c):
+  - Quick stop (6085) at PLC STOP, a program fault, a program that hangs or no
+    longer calls the block, lost communication and a drive that switches off by
+    itself. After that the axis stays off until Enable has been FALSE.
+  - Enable FALSE while moving also gives a quick stop: "disable operation" (605C)
+    lets the AS715N coast by default.
+  - A target outside fSWLimitNegative/Positive (if bSWLimitEnable), velocity 0 or a
+    start during a stop is refused: Error of the block. Only targets are checked,
+    not homing.
+  - Done only for the movement that was asked for. A movement that was stopped does
+    not go on when the stop is released; it ends with Error.
+  - A new MC_MoveAbsolute during a movement replaces it at once, whatever BufferMode.
+
+Limits of the blocks themselves:
+  - One stop block (MC_Stop or MC_Halt) and one move block per axis: a second one
+    switches off the bits of the first, also with Execute FALSE.
+  - Enable not fixed on TRUE: after a restart of the PLC the axis would switch on.
+  - MC_Power.Status stays TRUE after an error: use xEnabled of ETC_AxisDS402.
+  - After a fault: Enable FALSE, MC_Reset, Enable TRUE.
+  - MC_Home: method, speeds and offset (6098, 6099, 607C) are set on the drive; its
+    input Position does nothing. For a change of mode (move <-> home) the drive is
+    disabled for a few scans: a vertical axis needs a brake.
+  - MC_MoveVelocity does not work: 60FF is not in the PDO.
+
+The guard is not a safety function. When the cable breaks or the controller loses
+power only the drive itself can stop: use a hardware emergency stop (STO).
+In simulation only (sim_guard_test.c and ST to simulated drive), not on hardware.
+
+First test on hardware (projects/MC_AB). Beforehand: connect the STO and check that it
+works; set homing (6098, 6099, 607C) and quick stop (6085) on the drive; set the
+constants at the top of main.st for the machine.
+  1. Read only: leave the switch on GPIO0 open. The log shows "axis 0: switch on
+     disabled". Turn the axis by hand if that is safe: the position must follow.
+  2. Switch on (close GPIO0): the axis stays where it is, GPIO8 goes on.
+  3. Stop contact on GPIO4: normally closed to GND. Open or not connected = stop,
+     and nothing moves.
+  4. Home (GPIO1), with a hand on the emergency stop.
+  5. Short movements: B (GPIO3) and A (GPIO2).
+  6. During a movement: the stop button, Enable off, PLC STOP. Pull the EtherCAT
+     cable last, at low speed.
+The log gives the settings of the drive, every change of state and the reason why an
+axis was switched off.
+
+
+14. SOURCES
+===========
+STruC++ (github.com/Autonomy-Logic/STruCpp):
+  README.md, COPYING.RUNTIME, docs/RUNTIME.md, docs/IEC_COMPLIANCE.md

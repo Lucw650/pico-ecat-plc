@@ -1,0 +1,16 @@
+; ecat_spi.pio - SPI mode 0 (CPOL=0, CPHA=0), 8 bit, MSB first, full duplex.
+; For the internal W5500 of the W55RP20 (pins not on the hardware SPI).
+;
+; SCK  = side-set pin 0
+; MOSI = OUT pin 0
+; MISO = IN pin 0
+; 4 PIO cycles per bit: SCK = clk_sys / (4 * clkdiv)
+;
+; "out" stalls on an empty TX FIFO; the side-set (SCK low) is still applied
+; then, so the clock stays low between transfers (mode 0 idle).
+
+.program ecat_spi
+.side_set 1
+    out pins, 1   side 0 [1]     ; set data, SCK low
+    nop           side 1         ; rising edge
+    in  pins, 1   side 1         ; sample 1 cycle later: MISO arrives late

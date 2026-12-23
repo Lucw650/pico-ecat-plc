@@ -1,0 +1,263 @@
+# projects/ — PLC programs in Structured Text
+
+One folder per project. The test project `test/`:
+
+```
+main.st              main file: programs main and heartbeat, CONFIGURATION
+fb/blinker.st        FUNCTION_BLOCK Blinker (2 instances in main)
+fb/scale.st          FUNCTION ScaleInt
+```
+
+The C++ from STruC++ goes to `firmware/generated/` (do not edit by hand).
+
+## Multiple files
+
+All `.st` files in a project folder and its subfolders belong
+to one program and are compiled together. You simply call a function block or
+function from another file; no import is needed.
+
+- At most one file contains the `CONFIGURATION` (with `RESOURCE`, `TASK` and
+  `PROGRAM ... WITH ...`): that is the main file, here `main.st`.
+- No `CONFIGURATION`: the script creates one itself, with all `PROGRAM`s on
+  one task of 10 ms (`DEFAULT_TASK_MS` in `tools/st_flash.sh`), in the
+  order of the file names.
+- Every name (program, function block, function) may occur only once
+  across all files.
+- A `.st` file that you do not want to build: put it outside the project folder or
+  change its extension (e.g. `.st.off`).
+- Preferably use addresses (`AT %IX...`) only in the programs; pass them as inputs
+  and outputs to the function blocks, so that those stay reusable.
+
+## Clock byte %IB93
+
+Every tick the firmware fills `%IB93` with 8 clock bits, each 50 % on and 50 % off.
+The clock follows the IEC time (like TON/TOF), so it stands still in STOP.
+
+| bit | .0 | .1 | .2 | .3 | .4 | .5 | .6 | .7 |
+|-----|----|----|----|----|----|----|----|----|
+| Hz  | 10 | 5 | 2.5 | 2 | 1.25 | 1 | 0.625 | 0.5 |
+| period (s) | 0.1 | 0.2 | 0.4 | 0.5 | 0.8 | 1.0 | 1.6 | 2.0 |
+
+You do not have to declare `CLOCK`: if it is missing from `VAR_GLOBAL`,
+`tools/st_flash.sh` (also the Flash and Build buttons) adds it while compiling.
+The `.st` files themselves do not change. `VAR_EXTERNAL` is still needed wherever
+you use it.
+
+The bits change on the tick: with a tick of 10 ms all periods are exact.
+
+```
+CONFIGURATION CONFIG0
+  VAR_GLOBAL
+    CLOCK AT %IB93 : BYTE;      (* may be omitted: added automatically *)
+  END_VAR
+  ...
+
+PROGRAM main                    (* or a FUNCTION_BLOCK *)
+  VAR_EXTERNAL
+    CLOCK : BYTE;
+  END_VAR
+  lamp := CLOCK.5;              (* 1 Hz *)
+```
+
+Single bits also work without a global variable: `clk AT %IX93.5 : BOOL;`.
+`%IB` and `%QB` also work for the bus: `%IB0` reads 8 digital inputs
+at once, `%QB0` writes 8 outputs. If two variables write the same
+output (e.g. `%QB0` and `%QX0.3`), the one declared last wins and the firmware
+reports a warning at startup.
+
+## Board: W55RP20, RP2040 or Pico 2 W
+
+Every project has a board: click **Board** under the Pico ECAT PLC icon in VS Code.
+The choice is kept in `plc_board.txt` in the project folder (`w55rp20`,
+`rp2040`, `pico2w` or `pico2w_w5500`); without that file it is the W55RP20.
+
+| board | I/O |
+|---|---|
+| W55RP20 | EtherCAT and local GPIO |
+| RP2040 (Raspberry Pi Pico) | local GPIO only |
+| Pico 2 W (Raspberry Pi Pico 2 W, RP2350) | local GPIO only, no Wi-Fi |
+| Pico 2 W + W5500 | EtherCAT through an external W5500, and local GPIO; no LED, no Wi-Fi |
+
+On the RP2040 and the Pico 2 W without W5500 a program with EtherCAT addresses (`%IX0.0`, `%QW0`, ...) stays in STOP
+with a message for each address. The clock byte `%IB93` works; `%IX90.0` is always 0.
+
+The board connected over USB is not checked: flash the W55RP20 with the W55RP20 firmware.
+
+## Local GPIO (%IX200, %QX200, %IW200)
+
+The address in the ST code determines what a pin does; there is nothing to set
+in the firmware. Pins without a variable are left alone.
+
+| address | pin | function |
+|---|---|---|
+| `%IX200.0` – `%IX200.7` | GPIO0 – 7   | digital input, always with pull-up |
+| `%IX201.0` – `%IX201.7` | GPIO8 – 15  | same |
+| `%IX202.0` – `%IX202.3` | GPIO16 – 19 | same |
+| `%QX200.0` – `%QX202.3` | GPIO0 – 19  | digital output (same numbering) |
+| `%IW200` – `%IW202`     | GPIO26 – 28 | analog input, 0 – 3300 mV |
+
+`%IB200`..`%IB202` and `%QB200`..`%QB202` take 8 pins at once (202: GPIO16 – 19).
+On the W55RP20, GPIO20 – 25 are used by the internal W5500.
+
+Only on the RP2040 (Raspberry Pi Pico) and the Pico 2 W without W5500:
+
+| address | pin | function |
+|---|---|---|
+| `%IX202.4` – `%IX202.6` | GPIO20 – 22 | digital input, always with pull-up |
+| `%QX202.4` – `%QX202.6` | GPIO20 – 22 | digital output |
+| `%QX203.1`              | LED         | LED on the board (Pico: GPIO25; Pico 2 W: through the Wi-Fi chip, not for fast signals). Not on a Pico W |
+
+There `%IB202` and `%QB202` take GPIO16 – 22.
+
+```
+CONFIGURATION CONFIG0
+  VAR_GLOBAL
+    LOC_BUTTON AT %IX200.3 : BOOL;   (* GPIO3, contact to GND *)
+    LOC_LAMP   AT %QX201.0 : BOOL;   (* GPIO8 *)
+    LOC_POT    AT %IW200   : INT;    (* GPIO26, mV *)
+  END_VAR
+  ...
+
+PROGRAM main
+  VAR_EXTERNAL
+    LOC_BUTTON : BOOL;
+    LOC_LAMP   : BOOL;
+  END_VAR
+  LOC_LAMP := NOT LOC_BUTTON;        (* pull-up: contact closed = FALSE *)
+```
+
+- **3.3 V only**: the pins do not withstand 5 V or 24 V.
+- Because of the pull-up an open input reads TRUE.
+- The same pin as input and output: the PLC stays in STOP and does not configure
+  any pin.
+- Outputs are 0 in STOP, on a program fault and when the scan hangs.
+
+### Pico 2 W with an external W5500
+
+Not yet tested on hardware. Wiring:
+
+| W5500 | Pico 2 W |
+|---|---|
+| MISO | GPIO16 |
+| CS (SCSn) | GPIO17 |
+| SCK | GPIO18 |
+| MOSI | GPIO19 |
+| RST | GPIO20 |
+| INT | not connected |
+| 3.3 V / GND | 3V3 / GND |
+
+Free for the program: GPIO0 – 15 (`%IX200.0` – `%IX201.7`), GPIO21 and 22 (`%IX202.5`,
+`%IX202.6`), the same as `%QX`, and `%IW200` – `%IW202`. The LED (`%QX203.1`) does
+not exist here. Keep the wires short: the SPI runs at 12.5 MHz. The firmware tests the
+SPI at startup and reports bad bytes. The pins are in `firmware/CMakeLists.txt`.
+
+## Starting without EtherCAT
+
+- Program without bus addresses: starts right away.
+- Program with bus addresses: waits at most 5 s for the bus and then starts anyway.
+  Bus inputs are then 0 (FALSE), including those of normally closed contacts; `%IX90.0` = 1
+  as soon as the bus is good.
+- If the bus comes up later, it is used right away. If a bus address then does
+  not match, the PLC goes to STOP with a message.
+
+Settings in `firmware/plc_config.h`: `PLC_START_WITHOUT_BUS`, `PLC_BUS_WAIT_MS`.
+
+## test/main.st
+
+| input   | function                        | output  |
+|---------|---------------------------------|---------|
+| %IX0.0  | pass through                    | %QX1.0  |
+| %IX0.1  | switch-on delay TON 1 s         | %QX1.1  |
+| %IX0.2  | count pulse (CTU, PV 5)         | %QX1.2 (counter >= 5), %QW1 (value) |
+| %IX0.3  | reset counter                   |         |
+| —       | blinker 1: Blinker, 500 ms      | %QX3.0  |
+| —       | blinker 2: Blinker, 1 s         | %QX2.0  |
+| %IW0    | analog: ScaleInt(IW0, 2, 5000)  | %QW0    |
+| %IW0    | threshold IW0 > 5000            | %QX1.7  |
+| —       | clock byte .5 / .3 / .7 (1 / 2 / 0.5 Hz) | %QX3.1 / %QX3.2 / %QX3.3 |
+| —       | whole clock byte                | %QB0 (%QX0.0..%QX0.7) |
+| —       | clock bit .0 (10 Hz) on GPIO19  | %QX202.3 |
+| —       | heartbeat, task 10 ms: toggles every 16 runs (about 3 Hz) | %QX1.6 |
+
+Tasks: `FAST` 10 ms (main), `SLOW` 10 ms (heartbeat).
+
+## Examples for EtherCAT: SDO/ and MC_AB/
+
+| project | what | block file |
+|---------|------|------------|
+| `SDO/`  | a button (GPIO3) writes one CoE object with `ETC_CO_SdoWrite` | `etc_co_sdo.st` |
+| `MC_AB/` | CiA402 drive with the `MC_` blocks: home, then A to B and back. **The axis moves**: read `docs/how_it_works.txt`, 13 first | `etc_axis.st` |
+
+The block files come from `lib/st/`. To use them in your own project, copy the file
+into the project folder: only `.st` files in that folder are compiled. The copy is
+not updated by itself when the file in `lib/st/` changes.
+
+The `MC_` blocks themselves (`MC_Power`, `MC_MoveAbsolute`, ...) come with STruC++;
+nothing to copy.
+
+## In VS Code: Flash and Build buttons
+
+Click the Pico ECAT PLC icon in the activity bar (extension, see
+`tools/vscode-extension/README.md`) and open the project with **Open project**:
+
+- **Flash**: compile all `.st` files, build the firmware and flash.
+- **Build**: the same without flashing.
+
+It does not matter which file is open. VS Code saves everything first.
+Errors in the ST code are underlined in red in the right file and listed in the
+Problems panel. Requires: Git for Windows.
+
+Projects created with `tools/st_new.sh` or **New project** have the same
+buttons in the status bar too, through `.vscode/` and the "Task Buttons" extension
+(spencerwmiles.vscode-task-buttons). Ctrl+Shift+B also builds there.
+
+## After a change: everything in one go (Git Bash)
+
+```sh
+tools/st_flash.sh projects/test       # ST -> C++ -> firmware -> flash
+tools/st_flash.sh -n projects/test    # do not flash
+tools/st_flash.sh -b rp2040 projects/test1   # other board than in plc_board.txt
+tools/st_flash.sh other/folder        # project outside projects/
+```
+
+Without a folder the script takes the only project in `projects/`; if there are more,
+it shows the list and stops.
+
+On an error in the ST code the script stops and
+`firmware/generated/` stays unchanged. Flashing uses picotool over USB (no BOOTSEL button needed);
+if that fails, the script tells how to do it by hand.
+
+## ST to C++
+
+Compile only, without building the firmware (from the root folder):
+
+```sh
+ELECTRON_RUN_AS_NODE=1 "$LOCALAPPDATA/Programs/Microsoft VS Code/Code.exe" tools/lsp_compile.js \
+  ~/.vscode/extensions/autonomylogic.strucpp-vscode-1.0.0/out/server.js projects/test/main.st firmware/generated --workspace --clock
+```
+
+## New project
+
+In VS Code: the Pico ECAT PLC icon in the activity bar (extension, see
+`tools/vscode-extension/README.md`), or Ctrl+Shift+P > `Tasks: Run Task` >
+`New ST project`, and type a
+name. Or in Git Bash:
+
+```sh
+tools/st_new.sh my_project         # creates projects/my_project/ and opens it
+tools/st_new.sh -n my_project      # do not open in VS Code
+tools/st_new.sh -d 'D:\Customers' press1   # in another, existing folder
+```
+
+The project gets a `main.st` and the Flash and Build buttons. An existing
+folder is never changed. The task is in the VS Code user tasks
+(`Tasks: Open User Tasks`), not in this repo.
+
+Outside `projects/`, the project's `.vscode/tasks.json` contains the full
+path to this repo: change it if you move the repo. The buttons of the
+extension use the `picoEcatPlc.repoPath` setting.
+
+All projects share `firmware/generated/` and the build folder of their board
+(`firmware/build/` for the W55RP20, `firmware/build-rp2040/` for the RP2040, `firmware/build-pico2w/` for the Pico 2 W,
+`firmware/build-pico2w-w5500/` for the Pico 2 W + W5500): these
+always hold the last project built.
