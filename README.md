@@ -38,13 +38,14 @@ git clone https://github.com/Lucw650/pico-ecat-plc.git
 ```
 
 Then follow [Compiling and flashing](#compiling-and-flashing) and open a project:
-`projects/led` blinks the LED of a Pico or Pico 2 W, without EtherCAT; `projects/test` is the
-test program for the W55RP20. Choose the board per project with the **Board** button. How it all works: `docs/how_it_works.txt`.
+[`projects/led`](projects/led) blinks the LED of a Pico or Pico 2 W, without EtherCAT; [`projects/test`](projects/test) is the
+test program for the W55RP20. Choose the board per project with the **Board** button.
+How it all works: [`docs/how_it_works.txt`](docs/how_it_works.txt).
 
 ## Folders
 
 ```
-docs/how_it_works.txt ★ how it works: cores, runtime, numbering, faults, licence
+docs/how_it_works.txt        how it works, start here: cores, runtime, numbering, faults, licence
 LICENSE                      MIT, for the own code (see Licence below)
 lib/ethercat/                EtherCAT master: core + I/O API + W55RP20 port
   src/                       ecat_frame, ecat_master, ecat_coe, ecat_dc, ecat_alias, ecat_io,
@@ -87,7 +88,7 @@ tools/lsp_compile.js         .st to C++ with the STruC++ compiler from the VS Co
 ## Compiling and flashing
 
 This is done with the VS Code extension of this repo, **Pico ECAT PLC**
-(`tools/vscode-extension/`).
+([`tools/vscode-extension/`](tools/vscode-extension/)).
 
 ### Installing (once)
 
@@ -101,7 +102,7 @@ This is done with the VS Code extension of this repo, **Pico ECAT PLC**
    This installs that extension and the others it needs: the STruC++ compiler
    and "Raspberry Pi Pico".
 3. In VS Code: Ctrl+Shift+P > `Developer: Reload Window`.
-4. Open the `firmware/` folder once, so that the "Raspberry Pi Pico" extension can
+4. Open the [`firmware/`](firmware/) folder once, so that the "Raspberry Pi Pico" extension can
    install the pico-sdk and toolchain (in `~/.pico-sdk`).
    CMake then reports "No PLC program found": that is normal until the first Build or
    Flash of an ST project, which fills `firmware/generated/`.
@@ -113,7 +114,7 @@ Click the Pico ECAT PLC icon in the activity bar:
 | button | does |
 |---|---|
 | **New project**  | creates an ST project and opens it |
-| **Open project** | opens a project from `projects/` or another folder |
+| **Open project** | opens a project from [`projects/`](projects/) or another folder |
 | **Board: ...**   | choose the board of this project: W55RP20, RP2040, Pico 2 W or Pico 2 W + W5500 |
 | **Build**        | compiles all `.st` files to C++ and builds the firmware |
 | **Flash**        | the same, then loads the firmware over USB and starts it |
@@ -122,7 +123,7 @@ Board, Build and Flash appear as soon as a folder with `.st` files is open. Erro
 ST code are listed in the Problems panel. The first time, the extension may ask for
 the folder of this repo.
 
-Changes to the firmware itself (`firmware/`, `lib/ethercat/`) are included too: Build
+Changes to the firmware itself ([`firmware/`](firmware/), [`lib/ethercat/`](lib/ethercat/)) are included too: Build
 and Flash always build everything that changed.
 
 If the board is not found (e.g. the very first time): hold BOOTSEL while
@@ -130,11 +131,11 @@ plugging in the USB cable and drag `firmware/build/pico_ecat_plc.uf2` (RP2040:
 `firmware/build-rp2040/`) onto the `RPI-RP2` drive; for the Pico 2 W the file in
 `firmware/build-pico2w/` (with W5500: `firmware/build-pico2w-w5500/`) onto the `RP2350` drive.
 
-More about projects, and the same from the command line: `projects/README.md`.
+More about projects, and the same from the command line: [`projects/README.md`](projects/README.md).
 
 ## Supported EtherCAT devices
 
-Recognised by vendor and type number (`lib/ethercat/src/ecat_io.c`):
+Recognised by vendor and type number ([`lib/ethercat/src/ecat_io.c`](lib/ethercat/src/ecat_io.c)):
 
 | device | function | value in the PLC |
 |---|---|---|
@@ -160,13 +161,13 @@ Recognised by vendor and type number (`lib/ethercat/src/ecat_io.c`):
 - Limits: 16 slaves on the bus (couplers count), 32 DI and 32 DO per module, 16-bit
   analog channels only.
 - CiA402 drives (StepperOnline AS715N): with the MC_ blocks of STruC++, see
-  `docs/how_it_works.txt`, 13. Simulation only, not yet on hardware. The bus
+  [`docs/how_it_works.txt`](docs/how_it_works.txt), 13. Simulation only, not yet on hardware. The bus
   then runs at 4 ms.
 - Not supported: EL5xxx (encoder), EL6xxx (communication), EL7xxx (motor) and
   analog I/O of other makes. They get no addresses; see "Unknown slaves" in
-  `docs/how_it_works.txt`.
+  [`docs/how_it_works.txt`](docs/how_it_works.txt).
 - Digital I/O of another make: add it with `ecat_io_type_add()`, see
-  `lib/ethercat/docs/io_api_usage.txt`.
+  [`lib/ethercat/docs/io_api_usage.txt`](lib/ethercat/docs/io_api_usage.txt).
 
 ## Testing on the hardware
 
@@ -180,15 +181,15 @@ v  values of the variables          m  monitor: changes every 200 ms
 r  RUN     s  STOP (outputs 0)      u  to BOOTSEL       x  restart
 ```
 
-With `projects/test/main.st` (see the table in `projects/README.md`): switch on `m` and
+With [`projects/test/main.st`](projects/test/main.st) (see the table in [`projects/README.md`](projects/README.md)): switch on `m` and
 operate the inputs. %QX1.6 blinks as soon as the PLC runs.
 If an address does not match the bus, the PLC stays in STOP and reports which
 address (`PLC_ADDRESS_CHECK` in `plc_config.h`).
 
-Drives: first test step by step, see `docs/how_it_works.txt`, 13.
+Drives: first test step by step, see [`docs/how_it_works.txt`](docs/how_it_works.txt), 13.
 
 The PLC also starts without an EtherCAT bus, with local GPIO pins as I/O: see
-`projects/README.md`.
+[`projects/README.md`](projects/README.md).
 
 ## Licence
 
@@ -197,8 +198,8 @@ own licence:
 
 | part | licence |
 |---|---|
-| `strucpp/`: runtime headers of STruC++, (c) Autonomy | GPL-3.0 with the STruC++ Runtime Library Exception, see `strucpp/COPYING`, `strucpp/COPYING.RUNTIME` and `strucpp/LICENSE` |
-| `firmware/pico_sdk_import.cmake`, (c) Raspberry Pi (Trading) Ltd. | BSD-3-Clause, text in the file |
+| [`strucpp/`](strucpp/): runtime headers of STruC++, (c) Autonomy | GPL-3.0 with the STruC++ Runtime Library Exception, see [`strucpp/COPYING`](strucpp/COPYING), [`strucpp/COPYING.RUNTIME`](strucpp/COPYING.RUNTIME) and [`strucpp/LICENSE`](strucpp/LICENSE) |
+| [`firmware/pico_sdk_import.cmake`](firmware/pico_sdk_import.cmake), (c) Raspberry Pi (Trading) Ltd. | BSD-3-Clause, text in the file |
 
 Not in this repo, but used for the build: the STruC++ compiler (VS Code extension) and the
 pico-sdk with its libraries.
