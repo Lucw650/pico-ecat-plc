@@ -6,7 +6,7 @@ Icon in the VS Code activity bar with buttons for the ST projects:
 |---|---|
 | New project  | asks for the location (`projects/` or another folder), a name and the board, creates the project (`tools/st_new.sh`) and opens it |
 | Open project | list of everything in `projects/` and recent projects outside it, or another folder |
-| Board: ...   | shows the board of this project; click to choose W55RP20 (EtherCAT + GPIO), RP2040 (Raspberry Pi Pico, GPIO only), Pico 2 W (GPIO only) or Pico 2 W + W5500 (EtherCAT + GPIO) |
+| Board: ...   | shows the board of this project; click to choose W55RP20 (EtherCAT + GPIO), RP2040 (Raspberry Pi Pico, GPIO only), Pico 2 W (GPIO only), Pico 2 W + W5500 or W6300-EVB-Pico2 (both EtherCAT + GPIO) |
 | Build        | compile ST to C++ and build the firmware (`tools/st_flash.sh -n`) |
 | Flash        | the same, then flash (`tools/st_flash.sh`) |
 

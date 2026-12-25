@@ -16,6 +16,7 @@ const BOARDS = [
   { id: 'rp2040', label: 'RP2040', description: 'Raspberry Pi Pico, local GPIO only' },
   { id: 'pico2w', label: 'Pico 2 W', description: 'Raspberry Pi Pico 2 W (RP2350), local GPIO only' },
   { id: 'pico2w_w5500', label: 'Pico 2 W + W5500', description: 'Pico 2 W with an external W5500, EtherCAT + local GPIO' },
+  { id: 'w6300_pico2', label: 'W6300-EVB-Pico2', description: 'WIZnet board (RP2350 + W6300), EtherCAT + local GPIO' },
 ];
 
 const config = () => vscode.workspace.getConfiguration('picoEcatPlc');

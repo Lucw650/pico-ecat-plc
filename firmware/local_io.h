@@ -19,6 +19,8 @@
  *   GPIO23, 24, 25 and 29 are used on the board itself.
  *   Pico 2 W with an external W5500: GPIO0..15, 21 and 22; GPIO16..20 go to the
  *   W5500 (CMakeLists.txt), no LED.
+ *   W6300-EVB-Pico2: GPIO0..14 and the LED (%QX203.1, GPIO25); GPIO15..22 go to
+ *   the W6300.
  *
  * 3.3 V only: the pins do not withstand 5 V or 24 V.
  *
@@ -41,6 +43,10 @@ extern "C" {
 #define LOCAL_IO_BYTES   3             /* 200..202                            */
 #define LOCAL_IO_IN_MASK  0x0060FFFFu  /* GPIO0..15, 21 and 22                */
 #define LOCAL_IO_OUT_MASK 0x0060FFFFu
+#elif PLC_W6300
+#define LOCAL_IO_BYTES   4             /* 200..203                            */
+#define LOCAL_IO_IN_MASK  0x00007FFFu  /* GPIO0..14                           */
+#define LOCAL_IO_OUT_MASK 0x02007FFFu  /* GPIO0..14 and the LED on GPIO25     */
 #elif PLC_ETHERCAT
 #define LOCAL_IO_BYTES   3             /* 200..202                            */
 #define LOCAL_IO_IN_MASK  0x000FFFFFu  /* usable pins, bit = GPIO: GPIO0..19  */

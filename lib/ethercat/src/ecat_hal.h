@@ -9,6 +9,7 @@
  *   port/linux/ecat_hal_linux.c   - raw socket (AF_PACKET), for testing
  *   port/w55rp20/ecat_hal_w55rp20.c - WIZnet W55RP20 (RP2040 + internal W5500,
  *                                   MACRAW via port/w55rp20/ecat_hal_w5500.c)
+ *   port/w6300/ecat_hal_w6300_pico.c - WIZnet W6300 on an RP2350 (QSPI, MACRAW)
  */
 #ifndef ECAT_HAL_H
 #define ECAT_HAL_H

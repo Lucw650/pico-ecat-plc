@@ -1,8 +1,8 @@
 {
   "name": "pico-ecat-plc",
   "displayName": "Pico ECAT PLC",
-  "description": "Create, open, build and flash ST projects for the W55RP20, RP2040 and Pico 2 W from the activity bar",
-  "version": "0.7.0",
+  "description": "Create, open, build and flash ST projects for the W55RP20, RP2040, Pico 2 W and W6300-EVB-Pico2 from the activity bar",
+  "version": "0.8.0",
   "publisher": "local",
   "private": true,
   "license": "MIT",
@@ -54,8 +54,13 @@
       },
       {
         "view": "picoEcatPlc.actions",
+        "contents": "[$(circuit-board) Board: W6300-EVB-Pico2](command:picoEcatPlc.selectBoard)",
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board == w6300_pico2"
+      },
+      {
+        "view": "picoEcatPlc.actions",
         "contents": "[$(warning) Board: unknown, choose one](command:picoEcatPlc.selectBoard)",
-        "when": "picoEcatPlc.hasProject && picoEcatPlc.board != w55rp20 && picoEcatPlc.board != rp2040 && picoEcatPlc.board != pico2w && picoEcatPlc.board != pico2w_w5500"
+        "when": "picoEcatPlc.hasProject && picoEcatPlc.board != w55rp20 && picoEcatPlc.board != rp2040 && picoEcatPlc.board != pico2w && picoEcatPlc.board != pico2w_w5500 && picoEcatPlc.board != w6300_pico2"
       },
       {
         "view": "picoEcatPlc.actions",

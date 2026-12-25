@@ -1,5 +1,5 @@
 /*
- * main.c - boards with a W5500: PLC program (STruC++) with EtherCAT I/O.
+ * main.c - boards with a W5500 or W6300: PLC program (STruC++) with EtherCAT I/O.
  *
  * Core 1: EtherCAT master + I/O API (lib/ethercat). Free-running cycle of
  *         ECAT_CYCLE_US without DC; with a CiA402 drive on the bus a cycle of
@@ -18,12 +18,28 @@
 #include "ecat_coe.h"
 #include "ecat_io.h"
 #include "ecat_cia402.h"
-#include "ecat_hal_w55rp20.h"
 #include "io_image.h"
 #include "local_io.h"
 #include "plc_axis.h"
 #include "plc_sdo.h"
 #include "plc_config.h"
+
+/* Ethernet chip of the board */
+#if PLC_W6300
+#include "ecat_hal_w6300_pico.h"
+#define ETH_NAME          "W6300"
+#define eth_open(h)       ecat_hal_w6300_pico_open(h, ECAT_QSPI_HZ)
+#define eth_hz()          ecat_hal_w6300_pico_hz()
+#define eth_link()        (ecat_hal_w6300_phy(ecat_hal_w6300_pico_ctx()) & 1)
+#define eth_memtest()     ecat_hal_w6300_memtest(ecat_hal_w6300_pico_ctx())
+#else
+#include "ecat_hal_w55rp20.h"
+#define ETH_NAME          "W5500"
+#define eth_open(h)       ecat_hal_w55rp20_open(h, ECAT_SPI_HZ)
+#define eth_hz()          ecat_hal_w55rp20_spi_hz()
+#define eth_link()        ecat_hal_w55rp20_link()
+#define eth_memtest()     ecat_hal_w5500_memtest(ecat_hal_w55rp20_ctx())
+#endif
 
 #if IMG_MOD_MAX != ECAT_IO_MAX
 #error "IMG_MOD_MAX must equal ECAT_IO_MAX"
@@ -140,8 +156,7 @@ static int ecat_setup(void)
 
     n = ecat_scan(&m);
     if (n < 0) {
-        uint8_t phy = ecat_hal_w5500_phy(ecat_hal_w55rp20_ctx());
-        log_msg("scan: %s (link %s)", ecat_strerror(n), phy & 1 ? "yes" : "NO");
+        log_msg("scan: %s (link %s)", ecat_strerror(n), eth_link() ? "yes" : "NO");
         return n;
     }
     log_msg("%d slave(s):", n);
@@ -493,10 +508,10 @@ static void ecat_run(void)
 /* Report once, not every second: without EtherCAT this may last forever. */
 static void wait_link(void)
 {
-    if (ecat_hal_w55rp20_link())
+    if (eth_link())
         return;
     log_msg("no Ethernet link: waiting for the bus");
-    while (!ecat_hal_w55rp20_link())
+    while (!eth_link())
         sleep_ms(500);
     log_msg("Ethernet link up");
 }
@@ -506,15 +521,15 @@ static void core1_main(void)
     int r;
 
     local_io_guard_start();              /* also works without a bus */
-    r = ecat_hal_w55rp20_open(&hal, ECAT_SPI_HZ);
+    r = eth_open(&hal);
     if (r < 0) {
         for (;;) {
-            log_msg("W5500 init error %d (-1 reset, -2 no W5500, -3 socket)", r);
+            log_msg(ETH_NAME " init error %d (-1 reset, -2 no " ETH_NAME ", -3 socket)", r);
             sleep_ms(2000);
         }
     }
     {
-        uint32_t bad = ecat_hal_w5500_memtest(ecat_hal_w55rp20_ctx());
+        uint32_t bad = eth_memtest();
         if (bad) {
             for (;;) {
                 log_msg("SPI test: %lu bad bytes, stopped", (unsigned long)bad);
@@ -522,7 +537,7 @@ static void core1_main(void)
             }
         }
     }
-    log_msg("W5500 ok, SPI %lu Hz", (unsigned long)ecat_hal_w55rp20_spi_hz());
+    log_msg(ETH_NAME " ok, SPI %lu Hz", (unsigned long)eth_hz());
     wait_link();
     ecat_init(&m, &hal);
     m.dc_force_cycle = 1;                /* AS715N: see ecat_cia402_config */

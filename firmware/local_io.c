@@ -41,6 +41,8 @@ const char *local_io_claim_digital(unsigned offset, uint8_t mask, int output)
     if (!pins)
 #if PLC_EXT_W5500
         return "GPIO16..20 belong to the W5500, GPIO23 to the board";
+#elif PLC_W6300
+        return "GPIO15..22 belong to the W6300, 23 and 24 to the board; the LED (203.1) is output only";
 #elif PLC_ETHERCAT
         return "GPIO20..23 belong to the W5500";
 #else

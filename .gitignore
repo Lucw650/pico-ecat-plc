@@ -4,6 +4,7 @@ firmware/build/
 firmware/build-rp2040/
 firmware/build-pico2w/
 firmware/build-pico2w-w5500/
+firmware/build-w6300-pico2/
 
 # C++ of the last ST project built (tools/st_flash.sh)
 firmware/generated/

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# st_flash.sh - ST program to the W55RP20, RP2040 or Pico 2 W (+ W5500): ST -> C++ -> firmware -> flash.
+# st_flash.sh - ST program to the W55RP20, RP2040, Pico 2 W (+ W5500) or W6300-EVB-Pico2: ST -> C++ -> firmware -> flash.
 #
 # Usage (Git Bash, from any folder):
 #   tools/st_flash.sh [options] [project folder | file in it]
@@ -7,8 +7,9 @@
 # Options:
 #   -n   do not flash (only compile and build)
 #   -b board   w55rp20 (EtherCAT + GPIO), rp2040 (Raspberry Pi Pico, GPIO only),
-#              pico2w (Raspberry Pi Pico 2 W, GPIO only) or pico2w_w5500
-#              (Pico 2 W with an external W5500, EtherCAT + GPIO);
+#              pico2w (Raspberry Pi Pico 2 W, GPIO only), pico2w_w5500
+#              (Pico 2 W with an external W5500, EtherCAT + GPIO) or w6300_pico2
+#              (WIZnet W6300-EVB-Pico2, EtherCAT + GPIO);
 #              default: the board in <project>/plc_board.txt (written by the
 #              Board button in VS Code), without that file w55rp20
 #
@@ -42,7 +43,7 @@ while getopts "nb:h" opt; do
     case $opt in
         n) flash=0 ;;
         b) BOARD="$OPTARG" ;;
-        *) sed -n '2,31p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        *) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
     esac
 done
 shift $((OPTIND - 1))
@@ -84,7 +85,7 @@ fi
 BOARD_FILE="$PROJ/plc_board.txt"
 if [ -z "$BOARD" ] && [ -f "$BOARD_FILE" ]; then
     BOARD="$(tr -d '[:space:]' < "$BOARD_FILE")"
-    [ -n "$BOARD" ] || fail "$BOARD_FILE is empty: must be w55rp20, rp2040, pico2w or pico2w_w5500"
+    [ -n "$BOARD" ] || fail "$BOARD_FILE is empty: must be w55rp20, rp2040, pico2w, pico2w_w5500 or w6300_pico2"
 fi
 BOARD="${BOARD:-w55rp20}"; BOARD="${BOARD,,}"
 case "$BOARD" in                            # a build folder per board: no full rebuild on a switch
@@ -92,7 +93,8 @@ case "$BOARD" in                            # a build folder per board: no full 
     rp2040)  BUILD_NAME=build-rp2040; DRIVE=RPI-RP2 ;;
     pico2w)  BUILD_NAME=build-pico2w; DRIVE=RP2350 ;;
     pico2w_w5500) BUILD_NAME=build-pico2w-w5500; DRIVE=RP2350 ;;
-    *) fail "unknown board '$BOARD': must be w55rp20, rp2040, pico2w or pico2w_w5500" ;;
+    w6300_pico2)  BUILD_NAME=build-w6300-pico2; DRIVE=RP2350 ;;
+    *) fail "unknown board '$BOARD': must be w55rp20, rp2040, pico2w, pico2w_w5500 or w6300_pico2" ;;
 esac
 
 TMP="$(mktemp -d)"

@@ -8,11 +8,13 @@
 /* ---- Board: set by CMake (PLC_BOARD), do not change here ----
  *   PLC_ETHERCAT   1 = EtherCAT and GPIO   0 = GPIO only
  *   PLC_EXT_W5500  1 = Pico 2 W with an external W5500 (EtherCAT, no LED)
+ *   PLC_W6300      1 = W6300-EVB-Pico2 (EtherCAT through a W6300)
  *   PLC_PICO2W     1 = Pico 2 W without EtherCAT (LED through the Wi-Fi chip) */
 #ifndef PLC_ETHERCAT
 #define PLC_ETHERCAT         1
 #define PLC_PICO2W           0
 #define PLC_EXT_W5500        0
+#define PLC_W6300            0
 #define PLC_BOARD_NAME       "W55RP20"
 #endif
 
@@ -23,6 +25,8 @@
 #define ECAT_AXES_MAX        4          /* CiA402 drives, in cable order            */
 #define ECAT_SPI_HZ          15625000u  /* PIO SPI to the W5500, at most (12.5 MHz
                                            on the RP2350: whole divider of 150 MHz) */
+#define ECAT_QSPI_HZ         18750000u  /* PIO QSPI to the W6300 (4 lines), at most; the
+                                           chip can do 75 MHz                       */
 #define ECAT_RESTART_US      2000000u   /* this long ecat_recover < 0: full
                                            restart of the bus                       */
 #define ECAT_SETTLE_US       500000u    /* after OP: this long no messages about

@@ -39,9 +39,11 @@ Limits:
   - Inputs and outputs only.
   - Runs on the W55RP20 and on the Raspberry Pi Pico 2 W (RP2350) with an
     external W5500: EtherCAT and GPIO.
+  - Built for the WIZnet W6300-EVB-Pico2 (RP2350 + W6300 over QSPI): EtherCAT
+    and GPIO. Not yet tested on hardware.
   - Runs on the Raspberry Pi Pico (RP2040) and Pico 2 W: GPIO only.
   - The board is chosen per project, see projects/README.md. The chapters on
-    EtherCAT apply to the boards with a W5500 only.
+    EtherCAT apply to the boards with a W5500 or W6300 only.
   - Programming in Structured Text, with the scripts and buttons of this repo.
 
 

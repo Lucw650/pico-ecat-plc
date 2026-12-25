@@ -25,6 +25,7 @@ This is an independent project, not part of OpenPLC.
 | WIZnet W55RP20 | EtherCAT + GPIO | on hardware |
 | Raspberry Pi Pico 2 W | GPIO | on hardware |
 | Pico 2 W + external W5500 | EtherCAT + GPIO | built only |
+| WIZnet W6300-EVB-Pico2 | EtherCAT + GPIO | built only |
 | Raspberry Pi Pico (RP2040) | GPIO | built only |
 
 SDO writes and drives: simulation only, not yet on hardware.
@@ -51,6 +52,7 @@ lib/ethercat/                EtherCAT master: core + I/O API + W55RP20 port
   src/                       ecat_frame, ecat_master, ecat_coe, ecat_dc, ecat_alias, ecat_io,
                              ecat_cia402, ecat_axis_guard
   port/w55rp20/              HAL: PIO SPI to the internal W5500, MACRAW
+  port/w6300/                HAL: PIO QSPI to the W6300, MACRAW
   tests/                     sim_hal.c/h: simulated slaves for tests on the PC;
                              sim_do16_test.c: 16-channel output terminals;
                              sim_unknown_test.c: unknown slaves on the bus;
@@ -115,7 +117,7 @@ Click the Pico ECAT PLC icon in the activity bar:
 |---|---|
 | **New project**  | creates an ST project and opens it |
 | **Open project** | opens a project from [`projects/`](projects/) or another folder |
-| **Board: ...**   | choose the board of this project: W55RP20, RP2040, Pico 2 W or Pico 2 W + W5500 |
+| **Board: ...**   | choose the board of this project: W55RP20, RP2040, Pico 2 W, Pico 2 W + W5500 or W6300-EVB-Pico2 |
 | **Build**        | compiles all `.st` files to C++ and builds the firmware |
 | **Flash**        | the same, then loads the firmware over USB and starts it |
 
@@ -129,7 +131,8 @@ and Flash always build everything that changed.
 If the board is not found (e.g. the very first time): hold BOOTSEL while
 plugging in the USB cable and drag `firmware/build/pico_ecat_plc.uf2` (RP2040:
 `firmware/build-rp2040/`) onto the `RPI-RP2` drive; for the Pico 2 W the file in
-`firmware/build-pico2w/` (with W5500: `firmware/build-pico2w-w5500/`) onto the `RP2350` drive.
+`firmware/build-pico2w/` (with W5500: `firmware/build-pico2w-w5500/`) or, for the W6300-EVB-Pico2,
+`firmware/build-w6300-pico2/` onto the `RP2350` drive.
 
 More about projects, and the same from the command line: [`projects/README.md`](projects/README.md).
 

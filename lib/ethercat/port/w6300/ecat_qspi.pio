@@ -1,0 +1,36 @@
+; ecat_qspi.pio - quad SPI mode 0, MSB first, half duplex, for the W6300.
+;
+; SCLK    = side-set pin 0
+; IO0..3  = OUT / SET / IN pins 0..3 (4 GPIOs in a row)
+; 4 PIO cycles per nibble: SCLK = clk_sys / (4 * clkdiv)
+;
+; One transaction, all through the TX FIFO:
+;   word  number of nibbles to write - 1
+;   word  number of nibbles to read (0 = write only)
+;   bytes to write
+; Then the bytes read come back, followed by one extra word: the end mark.
+;
+; The lines are released while SCLK is still high in the last clock of the write
+; phase (the dummy byte); the W6300 only drives them after the falling edge.
+; A stall (TX FIFO empty, RX FIFO full) only makes a clock phase longer: data is
+; sampled with SCLK high, and the W6300 changes it after the falling edge.
+
+.program ecat_qspi
+.side_set 1
+.wrap_target
+    out x, 32         side 0        ; takes the whole word, also with autopull at 8
+    out y, 32         side 0
+    set pindirs, 15   side 0
+write:
+    out pins, 4       side 0 [1]
+    jmp x-- write     side 1 [1]
+    set pindirs, 0    side 1
+    jmp check         side 0
+read:
+    nop               side 0
+    nop               side 1
+    in  pins, 4       side 1        ; 1 cycle after the rising edge
+check:
+    jmp y-- read      side 0
+    in  null, 32      side 0        ; autopush: end mark
+.wrap

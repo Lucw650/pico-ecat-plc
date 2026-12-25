@@ -65,11 +65,11 @@ at once, `%QB0` writes 8 outputs. If two variables write the same
 output (e.g. `%QB0` and `%QX0.3`), the one declared last wins and the firmware
 reports a warning at startup.
 
-## Board: W55RP20, RP2040 or Pico 2 W
+## Board: W55RP20, RP2040, Pico 2 W or W6300-EVB-Pico2
 
 Every project has a board: click **Board** under the Pico ECAT PLC icon in VS Code.
 The choice is kept in `plc_board.txt` in the project folder (`w55rp20`,
-`rp2040`, `pico2w` or `pico2w_w5500`); without that file it is the W55RP20.
+`rp2040`, `pico2w`, `pico2w_w5500` or `w6300_pico2`); without that file it is the W55RP20.
 
 | board | I/O |
 |---|---|
@@ -77,6 +77,7 @@ The choice is kept in `plc_board.txt` in the project folder (`w55rp20`,
 | RP2040 (Raspberry Pi Pico) | local GPIO only |
 | Pico 2 W (Raspberry Pi Pico 2 W, RP2350) | local GPIO only, no Wi-Fi |
 | Pico 2 W + W5500 | EtherCAT through an external W5500, and local GPIO; no LED, no Wi-Fi |
+| W6300-EVB-Pico2 (WIZnet, RP2350 + W6300) | EtherCAT and local GPIO, with LED |
 
 On the RP2040 and the Pico 2 W without W5500 a program with EtherCAT addresses (`%IX0.0`, `%QW0`, ...) stays in STOP
 with a message for each address. The clock byte `%IB93` works; `%IX90.0` is always 0.
@@ -98,6 +99,8 @@ in the firmware. Pins without a variable are left alone.
 
 `%IB200`..`%IB202` and `%QB200`..`%QB202` take 8 pins at once (202: GPIO16 – 19).
 On the W55RP20, GPIO20 – 25 are used by the internal W5500.
+On the W6300-EVB-Pico2, GPIO15 – 22 are used by the W6300: digital I/O is GPIO0 – 14
+(`200.0` – `201.6`), plus the LED on `%QX203.1`.
 
 Only on the RP2040 (Raspberry Pi Pico) and the Pico 2 W without W5500:
 
@@ -259,5 +262,6 @@ extension use the `picoEcatPlc.repoPath` setting.
 
 All projects share `firmware/generated/` and the build folder of their board
 (`firmware/build/` for the W55RP20, `firmware/build-rp2040/` for the RP2040, `firmware/build-pico2w/` for the Pico 2 W,
-`firmware/build-pico2w-w5500/` for the Pico 2 W + W5500): these
+`firmware/build-pico2w-w5500/` for the Pico 2 W + W5500,
+`firmware/build-w6300-pico2/` for the W6300-EVB-Pico2): these
 always hold the last project built.
