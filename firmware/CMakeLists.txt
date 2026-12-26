@@ -186,12 +186,16 @@ target_compile_definitions(pico_ecat_plc PRIVATE
     PLC_EXT_W5500=${PLC_EXT_W5500}
     PLC_W6300=${PLC_W6300}
     PLC_BOARD_NAME="${PLC_BOARD_NAME}"
-    PLC_HEADER="${PLC_HEADER}"
-    PLC_CONFIG_CLASS=strucpp::${PLC_CONFIG_CLASS}
     PICO_STDIO_USB_STDOUT_TIMEOUT_US=2000   # printf blocks core 0 for at most 2 ms
 )
 target_compile_options(pico_ecat_plc PRIVATE -O2 -Wall)
 set_source_files_properties(${FW_SRC} ${ECAT_SRC} PROPERTIES COMPILE_OPTIONS "-Wextra")
+# Only for the file that uses them: another PLC program then does not recompile
+# the EtherCAT master and the pico-sdk.
+set_property(SOURCE ${CMAKE_CURRENT_LIST_DIR}/plc_runtime.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    "PLC_HEADER=\"${PLC_HEADER}\""
+    "PLC_CONFIG_CLASS=strucpp::${PLC_CONFIG_CLASS}"
+)
 
 # printf over USB (CDC), not over UART
 pico_enable_stdio_usb(pico_ecat_plc 1)
