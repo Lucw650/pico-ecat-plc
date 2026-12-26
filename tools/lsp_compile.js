@@ -5,8 +5,9 @@
 //                e.g. function blocks in their own files. Output: 1 .cpp/.hpp
 //                named after <file.st>.
 //   --clock:     add the clock byte (VAR_GLOBAL CLOCK AT %IB93 : BYTE) to the CONFIGURATION in
-//                <file.st>, unless a VAR_GLOBAL already declares CLOCK. Only in memory: the
-//                file does not change, and line numbers in messages stay correct.
+//                <file.st>, and the clock bits (Clock_1Hz AT %IX93.5 : BOOL, ...) that a
+//                VAR_EXTERNAL asks for. Not those a VAR_GLOBAL already declares. Only in memory:
+//                the file does not change, and line numbers in messages stay correct.
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
@@ -22,14 +23,26 @@ const [serverJs, stFile, outDir] = args.filter((a) => !a.startsWith('--'));
 // Comments and strings -> spaces (same length, so positions stay valid).
 const blank = (s) => s.replace(/\(\*[\s\S]*?\*\)|\/\*[\s\S]*?\*\/|\/\/[^\n]*|'(?:\$[\s\S]|[^'$\n])*'|"(?:\$[\s\S]|[^"$\n])*"/g,
   (m) => m.replace(/[^\n]/g, ' '));
-const hasClock = (s) => (blank(s).match(/\bVAR_GLOBAL\b[\s\S]*?\bEND_VAR\b/gi) || [])
-  .some((b) => /\bCLOCK\b\s*(,|:|AT\b)/i.test(b));
-function withClock(s) {
+// The bits of the clock byte, .0 to .7. Names as in TIA Portal, with _ for the decimal point.
+const CLOCK_BITS = ['Clock_10Hz', 'Clock_5Hz', 'Clock_2_5Hz', 'Clock_2Hz',
+  'Clock_1_25Hz', 'Clock_1Hz', 'Clock_0_625Hz', 'Clock_0_5Hz'];
+// Is name declared in a block of this kind (VAR_GLOBAL or VAR_EXTERNAL)?
+const declares = (s, kind, name) =>
+  (blank(s).match(new RegExp(`\\b${kind}\\b[\\s\\S]*?\\bEND_VAR\\b`, 'gi')) || [])
+    .some((b) => new RegExp(`\\b${name}\\b\\s*(,|:|AT\\b)`, 'i').test(b));
+function withClock(s, texts) {
+  const missing = (n) => !texts.some((t) => declares(t, 'VAR_GLOBAL', n));
+  const add = missing('CLOCK') ? ['CLOCK AT %IB93 : BYTE;'] : [];
+  CLOCK_BITS.forEach((n, bit) => {
+    if (missing(n) && texts.some((t) => declares(t, 'VAR_EXTERNAL', n)))
+      add.push(`${n} AT %IX93.${bit} : BOOL;`);
+  });
+  if (!add.length) return s;
   const m = /\bCONFIGURATION\s+[A-Za-z_]\w*/i.exec(blank(s));
   if (!m) return s;
   const at = m.index + m[0].length;
-  console.log('CLOCK AT %IB93 added to the CONFIGURATION');
-  return s.slice(0, at) + ' VAR_GLOBAL CLOCK AT %IB93 : BYTE; END_VAR' + s.slice(at);
+  console.log('added to the CONFIGURATION:', add.join(' '));
+  return s.slice(0, at) + ` VAR_GLOBAL ${add.join(' ')} END_VAR` + s.slice(at);
 }
 const srv = spawn(process.execPath, [serverJs, '--stdio'], {
   env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
@@ -98,8 +111,8 @@ srv.stdout.on('data', (d) => {
     console.log('files:', [stFile, ...others].map((f) => path.relative(wsDir || dir, path.resolve(f))).join(', '));
   }
   let mainText = fs.readFileSync(stFile, 'utf-8');
-  if (addClock && ![mainText, ...others.map((f) => fs.readFileSync(f, 'utf-8'))].some(hasClock))
-    mainText = withClock(mainText);
+  if (addClock)
+    mainText = withClock(mainText, [mainText, ...others.map((f) => fs.readFileSync(f, 'utf-8'))]);
   open(path.resolve(stFile), mainText);
   for (const f of others) open(f);
   await new Promise((r) => setTimeout(r, 1500));

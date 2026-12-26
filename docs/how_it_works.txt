@@ -143,7 +143,7 @@ Couplers (EK1100) do not count. The firmware prints the real table at startup.
   0 - 89           modules on the bus (max 16 modules)
   %IX90.0          1 = bus in OP, setup matches and all modules OK
   %IX91.0 - 92.7   ecat_io_ok of module 0 - 15
-  %IB93            clock byte, see projects/README.md
+  %IB93            clock byte; bits Clock_10Hz .. Clock_0_5Hz, see projects/README.md
   %IW90 - %IW179   fault bits of the analog inputs (ECAT_IO_AI_FAULTS):
                    %IW90 + n belongs to %IWn; -32768 = no communication
   200 - 203        GPIO of the board (203: RP2040 only), see projects/README.md
@@ -206,7 +206,7 @@ Behaviour:
 ================================
 tools/st_flash.sh (or the Flash and Build buttons in VS Code) does everything:
   1. Compile all .st files of the project together with tools/lsp_compile.js.
-     Adds the clock byte and, if missing, a default CONFIGURATION.
+     Adds the clock variables and, if missing, a default CONFIGURATION.
   2. Replace firmware/generated/, only if step 1 succeeded.
   3. Build with CMake and ninja.
   4. Flash with picotool over USB (not with -n or Build).

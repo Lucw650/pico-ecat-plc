@@ -33,30 +33,40 @@ function from another file; no import is needed.
 Every tick the firmware fills `%IB93` with 8 clock bits, each 50 % on and 50 % off.
 The clock follows the IEC time (like TON/TOF), so it stands still in STOP.
 
-| bit | .0 | .1 | .2 | .3 | .4 | .5 | .6 | .7 |
-|-----|----|----|----|----|----|----|----|----|
-| Hz  | 10 | 5 | 2.5 | 2 | 1.25 | 1 | 0.625 | 0.5 |
-| period (s) | 0.1 | 0.2 | 0.4 | 0.5 | 0.8 | 1.0 | 1.6 | 2.0 |
+Every bit has its own global variable, with the names of TIA Portal (`_` instead of the
+decimal point). The whole byte is `CLOCK : BYTE`.
 
-You do not have to declare `CLOCK`: if it is missing from `VAR_GLOBAL`,
-`tools/st_flash.sh` (also the Flash and Build buttons) adds it while compiling.
+| bit | global variable | Hz | period (s) |
+|-----|-----------------|----|------------|
+| .0 | `Clock_10Hz` | 10 | 0.1 |
+| .1 | `Clock_5Hz` | 5 | 0.2 |
+| .2 | `Clock_2_5Hz` | 2.5 | 0.4 |
+| .3 | `Clock_2Hz` | 2 | 0.5 |
+| .4 | `Clock_1_25Hz` | 1.25 | 0.8 |
+| .5 | `Clock_1Hz` | 1 | 1.0 |
+| .6 | `Clock_0_625Hz` | 0.625 | 1.6 |
+| .7 | `Clock_0_5Hz` | 0.5 | 2.0 |
+
+A new project declares them all in `VAR_GLOBAL`. In other projects that is not needed: what
+is missing, `tools/st_flash.sh` (also the Flash and Build buttons) adds while compiling:
+`CLOCK` always, a bit when a `VAR_EXTERNAL` asks for it.
 The `.st` files themselves do not change. `VAR_EXTERNAL` is still needed wherever
-you use it.
+you use them.
 
 The bits change on the tick: with a tick of 10 ms all periods are exact.
 
 ```
 CONFIGURATION CONFIG0
   VAR_GLOBAL
-    CLOCK AT %IB93 : BYTE;      (* may be omitted: added automatically *)
+    Clock_1Hz AT %IX93.5 : BOOL;   (* may be omitted: added automatically *)
   END_VAR
   ...
 
 PROGRAM main                    (* or a FUNCTION_BLOCK *)
   VAR_EXTERNAL
-    CLOCK : BYTE;
+    Clock_1Hz : BOOL;
   END_VAR
-  lamp := CLOCK.5;              (* 1 Hz *)
+  lamp := Clock_1Hz;            (* the same as CLOCK.5 *)
 ```
 
 Single bits also work without a global variable: `clk AT %IX93.5 : BOOL;`.

@@ -19,7 +19,8 @@
 # CONFIGURATION a default one is generated: every PROGRAM on one task of
 # DEFAULT_TASK_MS (instance INST_<name>). A given file or folder outside projects/
 # becomes a project of its own (its folder).
-# The clock byte (VAR_GLOBAL CLOCK AT %IB93 : BYTE) is added to the
+# The clock byte (VAR_GLOBAL CLOCK AT %IB93 : BYTE), and the clock bits that a
+# VAR_EXTERNAL asks for (Clock_1Hz, ... see projects/README.md), are added to the
 # CONFIGURATION when the project does not declare it.
 #
 # Steps:
@@ -43,7 +44,7 @@ while getopts "nb:h" opt; do
     case $opt in
         n) flash=0 ;;
         b) BOARD="$OPTARG" ;;
-        *) sed -n '2,32p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        *) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
     esac
 done
 shift $((OPTIND - 1))

@@ -431,6 +431,9 @@ static void monitor_poll(void)
         const LocatedVar &lv = locatedVars[i];
         if (!lv.pointer || (lv.size != LocatedSize::Bit && lv.size != LocatedSize::Byte &&
                             lv.size != LocatedSize::Word)) continue;
+        // clock bits: they change all the time and would hide the rest
+        if (lv.area == LocatedArea::Input && lv.size == LocatedSize::Bit &&
+            lv.byte_index == IMG_CLOCK_BYTE) continue;
         int16_t v = lv.size == LocatedSize::Bit ? *(bool *)lv.pointer
                   : lv.size == LocatedSize::Byte ? *(uint8_t *)lv.pointer : *(int16_t *)lv.pointer;
         if (v == prev[i]) continue;
