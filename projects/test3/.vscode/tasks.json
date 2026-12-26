@@ -1,0 +1,59 @@
+{
+  // Status bar buttons: see settings.json (VsCodeTaskButtons).
+  // Both tasks run tools/st_flash.sh with Git Bash: all .st files in this folder
+  // together, whichever file is open.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Flash",
+      "detail": "ST -> C++ -> build firmware -> flash (picotool)",
+      "type": "process",
+      "command": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": ["${workspaceFolder}/../../tools/st_flash.sh", "${workspaceFolder}"],
+      "options": { "cwd": "${workspaceFolder}/../.." },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [
+        {
+          "owner": "st",
+          "source": "STruC++",
+          "fileLocation": "absolute",
+          "severity": "error",
+          "pattern": { "regexp": "^ERROR (.+?):(\\d+):(\\d+): (.*)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+        },
+        {
+          "owner": "st",
+          "source": "STruC++",
+          "fileLocation": "absolute",
+          "severity": "warning",
+          "pattern": { "regexp": "^WARNING (.+?):(\\d+):(\\d+): (.*)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+        }
+      ]
+    },
+    {
+      "label": "Build",
+      "detail": "ST -> C++ -> build firmware, no flashing",
+      "type": "process",
+      "command": "C:\\Program Files\\Git\\bin\\bash.exe",
+      "args": ["${workspaceFolder}/../../tools/st_flash.sh", "-n", "${workspaceFolder}"],
+      "options": { "cwd": "${workspaceFolder}/../.." },
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "clear": true, "panel": "shared" },
+      "problemMatcher": [
+        {
+          "owner": "st",
+          "source": "STruC++",
+          "fileLocation": "absolute",
+          "severity": "error",
+          "pattern": { "regexp": "^ERROR (.+?):(\\d+):(\\d+): (.*)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+        },
+        {
+          "owner": "st",
+          "source": "STruC++",
+          "fileLocation": "absolute",
+          "severity": "warning",
+          "pattern": { "regexp": "^WARNING (.+?):(\\d+):(\\d+): (.*)$", "file": 1, "line": 2, "column": 3, "message": 4 }
+        }
+      ]
+    }
+  ]
+}
