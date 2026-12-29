@@ -229,15 +229,21 @@ Tasks: `FAST` 10 ms (main), `SLOW` 10 ms (heartbeat).
 
 ## Examples for EtherCAT: SDO/ and MC_AB/
 
-| project | what | block file |
+| project | what | blocks from `lib/st/` |
 |---------|------|------------|
 | `SDO/`  | a button (GPIO3) writes one CoE object with `ETC_CO_SdoWrite` | `etc_co_sdo.st` |
 | `cia402_test/` | CiA402 drive through `ETC_AxisDS402`: shuttle between `POS_A` and `POS_B`. **The motor starts by itself**, no inputs needed; the position at the start becomes 0; `s` = stop, `x` = start again. The drive needs Alias ID 1 (AS715N: C13.01). Writes the settings of the drive itself (SDO). Tested on an AS715N | `etc_axis.st`, `etc_co_sdo.st` |
 | `MC_AB/` | CiA402 drive with the `MC_` blocks: home, then A to B and back. **The axis moves**: read `docs/how_it_works.txt`, 13 first | `etc_axis.st` |
 
-The block files come from `lib/st/`. To use them in your own project, copy the file
-into the project folder: only `.st` files in that folder are compiled. The copy is
-not updated by itself when the file in `lib/st/` changes.
+These blocks are in the library `pico-ecat`: use them in any project, nothing to copy or
+import. The source is in `lib/st/`; Build and Flash make `lib/stlib/pico-ecat.stlib` from it
+when it has changed (never edit that file by hand). An own block for all projects: put its
+`.st` file in `lib/st/`.
+
+- A project that still has its own copy of `etc_axis.st` or `etc_co_sdo.st`: delete the copy.
+- The ST editor knows the blocks through the extension Pico ECAT PLC 0.9.0 or newer
+  (`tools/vscode-extension/README.md`). After a change in `lib/st/`: Build, then
+  Ctrl+Shift+P > `STruC++: Refresh Libraries`.
 
 The `MC_` blocks themselves (`MC_Power`, `MC_MoveAbsolute`, ...) come with STruC++;
 nothing to copy.

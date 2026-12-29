@@ -107,6 +107,22 @@ async function currentProject(repo) {
   return undefined;
 }
 
+// Tell the ST editor (STruC++) where the library with ETC_AxisDS402 etc. is. In the user
+// settings: they also apply to projects outside the repo. A folder that is gone is removed.
+async function setLibraryPath() {
+  const repo = findRepo();
+  const dir = repo && path.join(repo, 'lib', 'stlib');
+  if (!dir || !fs.existsSync(dir)) return;
+  const conf = vscode.workspace.getConfiguration('strucpp');
+  const info = conf.inspect('libraryPaths');
+  if (!info) return;                                  // STruC++ is not installed
+  const old = info.globalValue || [];
+  const same = (a, b) => path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase();
+  if (old.some((d) => same(d, dir))) return;
+  const keep = old.filter((d) => !/[\\/]lib[\\/]stlib[\\/]?$/i.test(d) || fs.existsSync(d));
+  await conf.update('libraryPaths', [...keep, dir], vscode.ConfigurationTarget.Global);
+}
+
 async function updateContext() {
   const project = await currentProject(findRepo());
   vscode.commands.executeCommand('setContext', 'picoEcatPlc.hasProject', !!project);
@@ -282,6 +298,7 @@ function activate(context) {
     vscode.window.onDidChangeActiveTextEditor(updateContext),
   );
   updateContext();
+  setLibraryPath().catch((e) => console.error('Pico ECAT PLC: library path:', e));
   return { createProject, listProjects, findRepo, currentProject, readBoard };   // for tests
 }
 

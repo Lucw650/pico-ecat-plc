@@ -1,5 +1,5 @@
 (* etc_axis.st - CiA402 drive on EtherCAT for the MC_ blocks of STruC++
-   (plcopen-softmotion). Copy this file into the project folder.
+   (plcopen-softmotion). Part of the library pico-ecat: nothing to copy.
    See docs/how_it_works.txt, 13.
 
    Call ETC_AxisDS402 once per scan for every drive, BEFORE the MC_ blocks, and

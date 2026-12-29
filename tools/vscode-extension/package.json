@@ -2,14 +2,14 @@
   "name": "pico-ecat-plc",
   "displayName": "Pico ECAT PLC",
   "description": "Create, open, build and flash ST projects for the W55RP20, RP2040, Pico 2 W and W6300-EVB-Pico2 from the activity bar",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "publisher": "local",
   "private": true,
   "license": "MIT",
   "engines": { "vscode": "^1.80.0" },
   "categories": ["Other"],
   "main": "./extension.js",
-  "activationEvents": [],
+  "activationEvents": ["onLanguage:structured-text"],
   "capabilities": {
     "untrustedWorkspaces": {
       "supported": false,

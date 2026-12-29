@@ -4,6 +4,9 @@
 //                with subfolders (not: generated/, build/, .*),
 //                e.g. function blocks in their own files. Output: 1 .cpp/.hpp
 //                named after <file.st>.
+//   --libs=<folder>: also use the .stlib libraries in this folder.
+//   --lib=<name>@<version>: make a library instead of C++: <output folder>/<name>.stlib from all
+//                .st files (with --workspace). Skipped when it already holds these sources.
 //   --clock:     add the clock byte (VAR_GLOBAL CLOCK AT %IB93 : BYTE) to the CONFIGURATION in
 //                <file.st>, and the clock bits (Clock_1Hz AT %IX93.5 : BOOL, ...) that a
 //                VAR_EXTERNAL asks for. Not those a VAR_GLOBAL already declares. Only in memory:
@@ -18,6 +21,9 @@ const wsArg = args.find((a) => a.startsWith('--workspace'));
 const workspace = !!wsArg;
 const wsDir = wsArg && wsArg.includes('=') ? path.resolve(wsArg.slice(wsArg.indexOf('=') + 1)) : null;
 const addClock = args.includes('--clock');
+const option = (name) => (args.find((a) => a.startsWith(`--${name}=`)) || '').slice(name.length + 3);
+const libs = option('libs');
+const [libName, libVersion] = option('lib').split('@');
 const [serverJs, stFile, outDir] = args.filter((a) => !a.startsWith('--'));
 
 // Comments and strings -> spaces (same length, so positions stay valid).
@@ -43,6 +49,23 @@ function withClock(s, texts) {
   const at = m.index + m[0].length;
   console.log('added to the CONFIGURATION:', add.join(' '));
   return s.slice(0, at) + ` VAR_GLOBAL ${add.join(' ')} END_VAR` + s.slice(at);
+}
+// Does the .stlib hold exactly these sources? (it keeps a copy of them)
+const lf = (s) => s.replace(/\r\n/g, '\n');
+function upToDate(stlib, files) {
+  try {
+    const j = JSON.parse(fs.readFileSync(stlib, 'utf-8'));
+    return j.manifest.version === libVersion && j.sources.length === files.length &&
+      files.every((f) => j.sources.some((s) => s.fileName === path.basename(f) && lf(s.source) === lf(fs.readFileSync(f, 'utf-8'))));
+  } catch { return false; }
+}
+if (libName) {
+  const dir = wsDir || path.dirname(path.resolve(stFile));
+  const files = fs.readdirSync(dir).filter((f) => /\.(st|iecst)$/i.test(f)).map((f) => path.join(dir, f));
+  if (upToDate(path.join(outDir, `${libName}.stlib`), files)) {
+    console.log(`library ${libName}: up to date`);
+    process.exit(0);
+  }
 }
 const srv = spawn(process.execPath, [serverJs, '--stdio'], {
   env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
@@ -74,8 +97,9 @@ srv.stdout.on('data', (d) => {
       pending.get(msg.id)(msg);
       pending.delete(msg.id);
     } else if (msg.id !== undefined && msg.method) {
-      // request from the server (e.g. workspace/configuration): empty answer
-      send({ id: msg.id, result: msg.method === 'workspace/configuration' ? (msg.params.items || []).map(() => null) : null });
+      // request from the server (e.g. workspace/configuration): only the library folder
+      const conf = libs ? { libraryPaths: [path.resolve(libs)], autoDiscoverLibraries: false } : null;
+      send({ id: msg.id, result: msg.method === 'workspace/configuration' ? (msg.params.items || []).map(() => conf) : null });
     }
   }
 });
@@ -94,7 +118,7 @@ srv.stdout.on('data', (d) => {
     initializationOptions: {},
   });
   send({ method: 'initialized', params: {} });
-  const open = (file, text = fs.readFileSync(file, 'utf-8')) => send({ method: 'textDocument/didOpen', params: { textDocument: {
+  const open = (file, text = lf(fs.readFileSync(file, 'utf-8'))) => send({ method: 'textDocument/didOpen', params: { textDocument: {
     uri: pathToFileURL(file).href, languageId: 'st', version: 1, text } } });
   const byName = {};   // file name -> full path (the server only reports the name)
   const others = [];
@@ -116,7 +140,8 @@ srv.stdout.on('data', (d) => {
   open(path.resolve(stFile), mainText);
   for (const f of others) open(f);
   await new Promise((r) => setTimeout(r, 1500));
-  const r = await request('strucpp/compile', { uri, workspace });
+  const r = libName ? await request('strucpp/compileLib', { libName, libVersion })
+    : await request('strucpp/compile', { uri, workspace });
   const res = r.result || {};
   console.log('success:', res.success);
   // file:line:column: recognised by the problemMatcher in tools/st_template/tasks.json
@@ -126,7 +151,11 @@ srv.stdout.on('data', (d) => {
   const loc = (d) => `${where(d)}:${d.line || 1}:${d.column || 1}:`;
   for (const e of res.errors || []) console.log('ERROR', loc(e), e.message);
   for (const w of res.warnings || []) console.log('WARNING', loc(w), w.message);
-  if (res.success) {
+  if (res.success && libName) {
+    fs.mkdirSync(outDir, { recursive: true });
+    fs.writeFileSync(path.join(outDir, `${libName}.stlib`), res.archiveJson + '\n');
+    console.log(`written: ${libName}.stlib`);
+  } else if (res.success) {
     fs.mkdirSync(outDir, { recursive: true });
     const base = res.primaryFileName.replace(/\.(st|iecst)$/i, '');
     fs.writeFileSync(path.join(outDir, base + '.cpp'), res.cppCode);

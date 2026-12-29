@@ -23,6 +23,10 @@
 # VAR_EXTERNAL asks for (Clock_1Hz, ... see projects/README.md), are added to the
 # CONFIGURATION when the project does not declare it.
 #
+# Library: the blocks in lib/st/ (ETC_AxisDS402, ETC_CO_SdoWrite, ...) can be used in every
+# project without copying. They are in lib/stlib/pico-ecat.stlib, which step 1 makes again
+# when a file in lib/st/ has changed.
+#
 # Steps:
 #   1. ST -> C++ with the STruC++ compiler from the VS Code extension. Only
 #      when that succeeds is firmware/generated/ replaced (old files removed: no
@@ -36,6 +40,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PICO="$HOME/.pico-sdk"
 CODE_EXE="$LOCALAPPDATA/Programs/Microsoft VS Code/Code.exe"
+LIB_NAME=pico-ecat@1.0.0 # library made from lib/st/
 DEFAULT_TASK_MS=10      # task interval of the generated default CONFIGURATION
 
 flash=1
@@ -44,7 +49,7 @@ while getopts "nb:h" opt; do
     case $opt in
         n) flash=0 ;;
         b) BOARD="$OPTARG" ;;
-        *) sed -n '2,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        *) sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
     esac
 done
 shift $((OPTIND - 1))
@@ -130,7 +135,11 @@ SERVER="$(ls -d "$HOME"/.vscode/extensions/autonomylogic.strucpp-vscode-*/out/se
 [ -n "$SERVER" ] || fail "STruC++ extension not found in ~/.vscode/extensions"
 [ -x "$CODE_EXE" ] || fail "VS Code not found: $CODE_EXE"
 OUT="$TMP/out"
-ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/lsp_compile.js" "$SERVER" "$ST" "$OUT" "--workspace=$(cygpath -w "$PROJ")" --clock \
+LIBS="$ROOT/lib/stlib"
+LIB_ST="$(ls "$ROOT"/lib/st/*.st | head -1)"
+ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/lsp_compile.js" "$SERVER" "$LIB_ST" "$LIBS" --workspace --lib="$LIB_NAME" \
+    || fail "error in the library lib/st (see ERROR lines above)"
+ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/lsp_compile.js" "$SERVER" "$ST" "$OUT" "--workspace=$(cygpath -w "$PROJ")" "--libs=$(cygpath -w "$LIBS")" --clock \
     || fail "error in the ST code (see ERROR lines above)"
 ls "$OUT"/*.cpp >/dev/null 2>&1 || fail "no C++ generated"
 GEN="$ROOT/firmware/generated"

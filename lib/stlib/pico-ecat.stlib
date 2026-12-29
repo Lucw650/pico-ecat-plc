@@ -1,0 +1,728 @@
+{
+  "formatVersion": 1,
+  "manifest": {
+    "name": "pico-ecat",
+    "version": "1.0.0",
+    "namespace": "pico_ecat",
+    "functions": [
+      {
+        "name": "ETC_TOUDINT",
+        "displayName": "ETC_ToUDINT",
+        "returnType": "UDINT",
+        "parameters": [
+          {
+            "name": "FVALUE",
+            "displayName": "fValue",
+            "type": "LREAL",
+            "direction": "input"
+          }
+        ]
+      },
+      {
+        "name": "ETC_TODINT",
+        "displayName": "ETC_ToDINT",
+        "returnType": "DINT",
+        "parameters": [
+          {
+            "name": "FVALUE",
+            "displayName": "fValue",
+            "type": "LREAL",
+            "direction": "input"
+          }
+        ]
+      }
+    ],
+    "functionBlocks": [
+      {
+        "name": "ETC_AXISDS402",
+        "displayName": "ETC_AxisDS402",
+        "inputs": [
+          {
+            "name": "IAXIS",
+            "type": "INT",
+            "displayName": "iAxis"
+          },
+          {
+            "name": "UIALIAS",
+            "type": "UINT",
+            "displayName": "uiAlias",
+            "initialValue": "0"
+          },
+          {
+            "name": "FSTANDSTILLVELOCITY",
+            "type": "LREAL",
+            "displayName": "fStandstillVelocity",
+            "initialValue": "100.0"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "XONLINE",
+            "type": "BOOL",
+            "displayName": "xOnline"
+          },
+          {
+            "name": "XENABLED",
+            "type": "BOOL",
+            "displayName": "xEnabled"
+          },
+          {
+            "name": "XLOCKED",
+            "type": "BOOL",
+            "displayName": "xLocked"
+          },
+          {
+            "name": "UIERRORCODE",
+            "type": "UINT",
+            "displayName": "uiErrorCode"
+          },
+          {
+            "name": "UDIDIGITALINPUT",
+            "type": "UDINT",
+            "displayName": "udiDigitalInput"
+          },
+          {
+            "name": "UIDEVICE",
+            "type": "UINT",
+            "displayName": "uiDevice"
+          }
+        ],
+        "inouts": [
+          {
+            "name": "AXIS",
+            "type": "AXIS_REF_SM3",
+            "displayName": "Axis"
+          }
+        ],
+        "locals": [
+          {
+            "name": "BRIDGE",
+            "type": "SM_DRIVE_GENERICDS402",
+            "displayName": "bridge"
+          },
+          {
+            "name": "UICONTROL",
+            "type": "UINT",
+            "displayName": "uiControl"
+          },
+          {
+            "name": "SIMODE",
+            "type": "SINT",
+            "displayName": "siMode"
+          },
+          {
+            "name": "DITARGET",
+            "type": "DINT",
+            "displayName": "diTarget"
+          },
+          {
+            "name": "UDIVEL",
+            "type": "UDINT",
+            "displayName": "udiVel"
+          },
+          {
+            "name": "UDIACC",
+            "type": "UDINT",
+            "displayName": "udiAcc"
+          },
+          {
+            "name": "UDIDEC",
+            "type": "UDINT",
+            "displayName": "udiDec"
+          },
+          {
+            "name": "DIMIN",
+            "type": "DINT",
+            "displayName": "diMin"
+          },
+          {
+            "name": "DIMAX",
+            "type": "DINT",
+            "displayName": "diMax"
+          },
+          {
+            "name": "UDISTANDSTILL",
+            "type": "UDINT",
+            "displayName": "udiStandstill"
+          },
+          {
+            "name": "UISTATUS",
+            "type": "UINT",
+            "displayName": "uiStatus"
+          },
+          {
+            "name": "SIMODEACT",
+            "type": "SINT",
+            "displayName": "siModeAct"
+          },
+          {
+            "name": "DIPOS",
+            "type": "DINT",
+            "displayName": "diPos"
+          },
+          {
+            "name": "DIVEL",
+            "type": "DINT",
+            "displayName": "diVel"
+          },
+          {
+            "name": "USIFLAGS",
+            "type": "USINT",
+            "displayName": "usiFlags"
+          }
+        ],
+        "methods": [],
+        "properties": []
+      },
+      {
+        "name": "ETC_CO_SDOWRITE",
+        "displayName": "ETC_CO_SdoWrite",
+        "inputs": [
+          {
+            "name": "XEXECUTE",
+            "type": "BOOL",
+            "displayName": "xExecute"
+          },
+          {
+            "name": "XABORT",
+            "type": "BOOL",
+            "displayName": "xAbort",
+            "initialValue": "FALSE"
+          },
+          {
+            "name": "USICOM",
+            "type": "USINT",
+            "displayName": "usiCom",
+            "initialValue": "1"
+          },
+          {
+            "name": "UIDEVICE",
+            "type": "UINT",
+            "displayName": "uiDevice"
+          },
+          {
+            "name": "USICHANNEL",
+            "type": "USINT",
+            "displayName": "usiChannel",
+            "initialValue": "1"
+          },
+          {
+            "name": "WINDEX",
+            "type": "WORD",
+            "displayName": "wIndex"
+          },
+          {
+            "name": "BYSUBINDEX",
+            "type": "BYTE",
+            "displayName": "bySubindex"
+          },
+          {
+            "name": "UDITIMEOUT",
+            "type": "UDINT",
+            "displayName": "udiTimeOut"
+          },
+          {
+            "name": "PBUFFER",
+            "type": "BYTE",
+            "referenceKind": "pointer_to",
+            "displayName": "pBuffer"
+          },
+          {
+            "name": "SZSIZE",
+            "type": "UDINT",
+            "displayName": "szSize"
+          },
+          {
+            "name": "EMODE",
+            "type": "ETC_CO_MODE",
+            "displayName": "eMode",
+            "initialValue": "ETC_CO_AUTO"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "XDONE",
+            "type": "BOOL",
+            "displayName": "xDone"
+          },
+          {
+            "name": "XBUSY",
+            "type": "BOOL",
+            "displayName": "xBusy"
+          },
+          {
+            "name": "XERROR",
+            "type": "BOOL",
+            "displayName": "xError"
+          },
+          {
+            "name": "EERROR",
+            "type": "ETC_CO_ERROR",
+            "displayName": "eError",
+            "initialValue": "ETC_CO_NO_ERROR"
+          },
+          {
+            "name": "UDISDOABORT",
+            "type": "UDINT",
+            "displayName": "udiSdoAbort"
+          },
+          {
+            "name": "SZDATAWRITTEN",
+            "type": "UDINT",
+            "displayName": "szDataWritten"
+          }
+        ],
+        "inouts": [],
+        "locals": [
+          {
+            "name": "XOLD",
+            "type": "BOOL",
+            "displayName": "xOld"
+          },
+          {
+            "name": "XSTART",
+            "type": "BOOL",
+            "displayName": "xStart"
+          },
+          {
+            "name": "XFINISHED",
+            "type": "BOOL",
+            "displayName": "xFinished"
+          },
+          {
+            "name": "DITICKET",
+            "type": "DINT",
+            "displayName": "diTicket"
+          },
+          {
+            "name": "DIRESULT",
+            "type": "DINT",
+            "displayName": "diResult"
+          },
+          {
+            "name": "LISTART",
+            "type": "LINT",
+            "displayName": "liStart"
+          },
+          {
+            "name": "DIMODE",
+            "type": "DINT",
+            "displayName": "diMode"
+          }
+        ],
+        "methods": [],
+        "properties": []
+      },
+      {
+        "name": "ETC_CO_SDOWRITE4",
+        "displayName": "ETC_CO_SdoWrite4",
+        "inputs": [
+          {
+            "name": "XEXECUTE",
+            "type": "BOOL",
+            "displayName": "xExecute"
+          },
+          {
+            "name": "XABORT",
+            "type": "BOOL",
+            "displayName": "xAbort",
+            "initialValue": "FALSE"
+          },
+          {
+            "name": "USICOM",
+            "type": "USINT",
+            "displayName": "usiCom",
+            "initialValue": "1"
+          },
+          {
+            "name": "UIDEVICE",
+            "type": "UINT",
+            "displayName": "uiDevice"
+          },
+          {
+            "name": "USICHANNEL",
+            "type": "USINT",
+            "displayName": "usiChannel",
+            "initialValue": "1"
+          },
+          {
+            "name": "WINDEX",
+            "type": "WORD",
+            "displayName": "wIndex"
+          },
+          {
+            "name": "BYSUBINDEX",
+            "type": "BYTE",
+            "displayName": "bySubindex"
+          },
+          {
+            "name": "UDITIMEOUT",
+            "type": "UDINT",
+            "displayName": "udiTimeOut"
+          },
+          {
+            "name": "ABYDATA",
+            "type": "__INLINE_ARRAY_BYTE",
+            "arrayDimensions": [
+              {
+                "start": 1,
+                "end": 4
+              }
+            ],
+            "elementTypeName": "BYTE",
+            "displayName": "abyData"
+          },
+          {
+            "name": "USIDATALENGTH",
+            "type": "USINT",
+            "displayName": "usiDataLength"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "XDONE",
+            "type": "BOOL",
+            "displayName": "xDone"
+          },
+          {
+            "name": "XBUSY",
+            "type": "BOOL",
+            "displayName": "xBusy"
+          },
+          {
+            "name": "XERROR",
+            "type": "BOOL",
+            "displayName": "xError"
+          },
+          {
+            "name": "EERROR",
+            "type": "ETC_CO_ERROR",
+            "displayName": "eError",
+            "initialValue": "ETC_CO_NO_ERROR"
+          },
+          {
+            "name": "UDISDOABORT",
+            "type": "UDINT",
+            "displayName": "udiSdoAbort"
+          }
+        ],
+        "inouts": [],
+        "locals": [
+          {
+            "name": "DW",
+            "type": "ETC_CO_SDOWRITEDWORD",
+            "displayName": "dw"
+          }
+        ],
+        "methods": [],
+        "properties": []
+      },
+      {
+        "name": "ETC_CO_SDOWRITEDWORD",
+        "displayName": "ETC_CO_SdoWriteDWord",
+        "inputs": [
+          {
+            "name": "XEXECUTE",
+            "type": "BOOL",
+            "displayName": "xExecute"
+          },
+          {
+            "name": "XABORT",
+            "type": "BOOL",
+            "displayName": "xAbort",
+            "initialValue": "FALSE"
+          },
+          {
+            "name": "USICOM",
+            "type": "USINT",
+            "displayName": "usiCom",
+            "initialValue": "1"
+          },
+          {
+            "name": "UIDEVICE",
+            "type": "UINT",
+            "displayName": "uiDevice"
+          },
+          {
+            "name": "USICHANNEL",
+            "type": "USINT",
+            "displayName": "usiChannel",
+            "initialValue": "1"
+          },
+          {
+            "name": "WINDEX",
+            "type": "WORD",
+            "displayName": "wIndex"
+          },
+          {
+            "name": "BYSUBINDEX",
+            "type": "BYTE",
+            "displayName": "bySubindex"
+          },
+          {
+            "name": "UDITIMEOUT",
+            "type": "UDINT",
+            "displayName": "udiTimeOut"
+          },
+          {
+            "name": "DWDATA",
+            "type": "DWORD",
+            "displayName": "dwData"
+          },
+          {
+            "name": "USIDATALENGTH",
+            "type": "USINT",
+            "displayName": "usiDataLength"
+          }
+        ],
+        "outputs": [
+          {
+            "name": "XDONE",
+            "type": "BOOL",
+            "displayName": "xDone"
+          },
+          {
+            "name": "XBUSY",
+            "type": "BOOL",
+            "displayName": "xBusy"
+          },
+          {
+            "name": "XERROR",
+            "type": "BOOL",
+            "displayName": "xError"
+          },
+          {
+            "name": "EERROR",
+            "type": "ETC_CO_ERROR",
+            "displayName": "eError",
+            "initialValue": "ETC_CO_NO_ERROR"
+          },
+          {
+            "name": "UDISDOABORT",
+            "type": "UDINT",
+            "displayName": "udiSdoAbort"
+          }
+        ],
+        "inouts": [],
+        "locals": [
+          {
+            "name": "FB",
+            "type": "ETC_CO_SDOWRITE",
+            "displayName": "fb"
+          },
+          {
+            "name": "DWCOPY",
+            "type": "DWORD",
+            "displayName": "dwCopy"
+          }
+        ],
+        "methods": [],
+        "properties": []
+      }
+    ],
+    "interfaces": [],
+    "types": [
+      {
+        "name": "ETC_CO_ERROR",
+        "kind": "enum",
+        "members": [
+          {
+            "name": "ETC_CO_NO_ERROR",
+            "value": "0"
+          },
+          {
+            "name": "ETC_CO_FIRST_ERROR",
+            "value": "1"
+          },
+          {
+            "name": "ETC_CO_OTHER_ERROR",
+            "value": "2"
+          },
+          {
+            "name": "ETC_CO_DATA_OVERFLOW",
+            "value": "3"
+          },
+          {
+            "name": "ETC_CO_TIMEOUT",
+            "value": "4"
+          },
+          {
+            "name": "ETC_CO_FIRST_MF",
+            "value": "33"
+          },
+          {
+            "name": "ETC_CO_LAST_ERROR",
+            "value": "256"
+          }
+        ]
+      },
+      {
+        "name": "ETC_CO_MODE",
+        "kind": "enum",
+        "members": [
+          {
+            "name": "ETC_CO_AUTO",
+            "value": "0"
+          },
+          {
+            "name": "ETC_CO_EXPEDITED",
+            "value": "1"
+          },
+          {
+            "name": "ETC_CO_SEGMENTED",
+            "value": "2"
+          }
+        ]
+      }
+    ],
+    "globals": [],
+    "headers": [],
+    "isBuiltin": false,
+    "sourceFiles": [
+      "etc_axis.st",
+      "etc_co_sdo.st"
+    ]
+  },
+  "chunks": [
+    {
+      "name": "ETC_CO_ERROR",
+      "kind": "type",
+      "header": "enum class ETC_CO_ERROR { ETC_CO_NO_ERROR = 0, ETC_CO_FIRST_ERROR = 1, ETC_CO_OTHER_ERROR = 2, ETC_CO_DATA_OVERFLOW = 3, ETC_CO_TIMEOUT = 4, ETC_CO_FIRST_MF = 33, ETC_CO_LAST_ERROR = 256 };\n\nusing IEC_ETC_CO_ERROR = IEC_ENUM<ETC_CO_ERROR>;\n",
+      "cpp": "",
+      "deps": []
+    },
+    {
+      "name": "ETC_CO_MODE",
+      "kind": "type",
+      "header": "enum class ETC_CO_MODE { ETC_CO_AUTO = 0, ETC_CO_EXPEDITED = 1, ETC_CO_SEGMENTED = 2 };\n\nusing IEC_ETC_CO_MODE = IEC_ENUM<ETC_CO_MODE>;\n",
+      "cpp": "",
+      "deps": []
+    },
+    {
+      "name": "ETC_AXISDS402",
+      "kind": "functionBlock",
+      "header": "class ETC_AXISDS402 {\npublic:\n    // In-Out\n    AXIS_REF_SM3 AXIS;\n    // Inputs\n    IEC_INT IAXIS;\n    IEC_UINT UIALIAS;\n    IEC_LREAL FSTANDSTILLVELOCITY;\n    // Outputs\n    IEC_BOOL XONLINE;\n    IEC_BOOL XENABLED;\n    IEC_BOOL XLOCKED;\n    IEC_UINT UIERRORCODE;\n    IEC_UDINT UDIDIGITALINPUT;\n    IEC_UINT UIDEVICE;\n    // Local variables\n    SM_DRIVE_GENERICDS402 BRIDGE;\n    IEC_UINT UICONTROL;\n    IEC_SINT SIMODE;\n    IEC_DINT DITARGET;\n    IEC_UDINT UDIVEL;\n    IEC_UDINT UDIACC;\n    IEC_UDINT UDIDEC;\n    IEC_DINT DIMIN;\n    IEC_DINT DIMAX;\n    IEC_UDINT UDISTANDSTILL;\n    IEC_UINT UISTATUS;\n    IEC_SINT SIMODEACT;\n    IEC_DINT DIPOS;\n    IEC_DINT DIVEL;\n    IEC_USINT USIFLAGS;\n\n    // Implicit IEC 61131-3 ENO pin (mirrors EN)\n    IEC_BOOL ENO = true;\n\n    // Constructor\n    ETC_AXISDS402();\n\n    // Execute function block\n    void operator()();\n\n    virtual ~ETC_AXISDS402() = default;\n};\n",
+      "cpp": "ETC_AXISDS402::ETC_AXISDS402()\n    : UIALIAS(0), FSTANDSTILLVELOCITY(100.0)\n{\n    // Initialize variables\n}\n\nvoid ETC_AXISDS402::operator()() {\n    UICONTROL = AXIS.DRIVE.CONTROLWORD;\n    SIMODE = AXIS.DRIVE.MODES_OF_OPERATION;\n    DITARGET = AXIS.DRIVE.TARGET_POSITION;\n    UDIVEL = AXIS.DRIVE.PROFILE_VELOCITY;\n    UDIACC = ETC_TOUDINT(AXIS.FSETACCELERATION * AXIS.FINCPERUNIT);\n    UDIDEC = ETC_TOUDINT(AXIS.FSETDECELERATION * AXIS.FINCPERUNIT);\n    UDISTANDSTILL = ETC_TOUDINT(FSTANDSTILLVELOCITY * AXIS.FINCPERUNIT);\n    DIMIN = 0;\n    DIMAX = 0;\n    if (AXIS.BSWLIMITENABLE) {\n        DIMIN = ETC_TODINT(AXIS.FSWLIMITNEGATIVE * AXIS.FINCPERUNIT);\n        DIMAX = ETC_TODINT(AXIS.FSWLIMITPOSITIVE * AXIS.FINCPERUNIT);\n    }\n    uint16_t etc_axis_exchange(int16_t axis, uint16_t alias, uint16_t cw, int8_t mode,\n                                   int32_t target, uint32_t vel, uint32_t acc, uint32_t dec, int32_t min, int32_t max,\n                                   uint32_t standstill, int8_t *mode_act, int32_t *pos,\n                                   int32_t *vel_act, uint16_t *error, uint32_t *din, uint8_t *flags,\n                                   uint16_t *device);\n        int8_t mode_act = SIMODEACT;\n        int32_t pos = DIPOS, vel_act = DIVEL;\n        uint16_t error = UIERRORCODE;\n        uint32_t din = UDIDIGITALINPUT;\n        uint8_t flags = 0;\n        uint16_t device = 0;\n        UISTATUS = etc_axis_exchange(IAXIS, UIALIAS, UICONTROL, SIMODE, DITARGET, UDIVEL, UDIACC, UDIDEC,\n                                     DIMIN, DIMAX, UDISTANDSTILL, &mode_act, &pos, &vel_act, &error,\n                                     &din, &flags, &device);\n        SIMODEACT = mode_act;\n        DIPOS = pos;\n        DIVEL = vel_act;\n        UIERRORCODE = error;\n        UDIDIGITALINPUT = din;\n        USIFLAGS = flags;\n        UIDEVICE = device;\n    XONLINE = ((static_cast<uint64_t>(USIFLAGS) >> 0) & 1);\n    XENABLED = ((static_cast<uint64_t>(USIFLAGS) >> 1) & 1);\n    XLOCKED = ((static_cast<uint64_t>(USIFLAGS) >> 2) & 1);\n    BRIDGE.AXIS = AXIS;\n    BRIDGE.WSTATUSWORD = UISTATUS;\n    BRIDGE.SIMODESDISPLAY = SIMODEACT;\n    BRIDGE.DIACTUALPOSITION = DIPOS;\n    BRIDGE.DIACTUALVELOCITY = DIVEL;\n    BRIDGE.BONLINE = XONLINE;\n    BRIDGE();\n    BRIDGE.ENO = true;\n    AXIS = BRIDGE.AXIS;\n}\n",
+      "deps": [
+        {
+          "library": "pico-ecat",
+          "name": "ETC_TODINT"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_TOUDINT"
+        },
+        {
+          "library": "plcopen-softmotion",
+          "name": "AXIS_REF_SM3"
+        },
+        {
+          "library": "plcopen-softmotion",
+          "name": "SM_DRIVE_GENERICDS402"
+        }
+      ]
+    },
+    {
+      "name": "ETC_CO_SDOWRITE",
+      "kind": "functionBlock",
+      "header": "class ETC_CO_SDOWRITE {\npublic:\n    // Inputs\n    IEC_BOOL XEXECUTE;\n    IEC_BOOL XABORT;\n    IEC_USINT USICOM;\n    IEC_UINT UIDEVICE;\n    IEC_USINT USICHANNEL;\n    IEC_WORD WINDEX;\n    IEC_BYTE BYSUBINDEX;\n    IEC_UDINT UDITIMEOUT;\n    IEC_Ptr<BYTE_t> PBUFFER;\n    IEC_UDINT SZSIZE;\n    IEC_ETC_CO_MODE EMODE;\n    // Outputs\n    IEC_BOOL XDONE;\n    IEC_BOOL XBUSY;\n    IEC_BOOL XERROR;\n    IEC_ETC_CO_ERROR EERROR;\n    IEC_UDINT UDISDOABORT;\n    IEC_UDINT SZDATAWRITTEN;\n    // Local variables\n    IEC_BOOL XOLD;\n    IEC_BOOL XSTART;\n    IEC_BOOL XFINISHED;\n    IEC_DINT DITICKET;\n    IEC_DINT DIRESULT;\n    IEC_LINT LISTART;\n    IEC_DINT DIMODE;\n\n    // Implicit IEC 61131-3 ENO pin (mirrors EN)\n    IEC_BOOL ENO = true;\n\n    // Constructor\n    ETC_CO_SDOWRITE();\n\n    // Execute function block\n    void operator()();\n\n    virtual ~ETC_CO_SDOWRITE() = default;\n};\n",
+      "cpp": "ETC_CO_SDOWRITE::ETC_CO_SDOWRITE()\n    : XABORT(false), USICOM(1), USICHANNEL(1), EMODE(ETC_CO_MODE::ETC_CO_AUTO), EERROR(ETC_CO_ERROR::ETC_CO_NO_ERROR)\n{\n    // Initialize variables\n}\n\nvoid ETC_CO_SDOWRITE::operator()() {\n    XSTART = iec_bool_and(iec_bool_and(iec_bool_and(XEXECUTE, !XOLD), !XBUSY), !XABORT);\n    XOLD = XEXECUTE;\n    if (iec_bool_and(XABORT, XBUSY)) {\n        void etc_sdo_cancel(int32_t ticket);\n              etc_sdo_cancel(DITICKET);\n    }\n    if (iec_bool_or(iec_bool_or(XABORT, XSTART), (iec_bool_and(XFINISHED, !XEXECUTE)))) {\n        XDONE = false;\n        XBUSY = false;\n        XERROR = false;\n        EERROR = ETC_CO_ERROR::ETC_CO_NO_ERROR;\n        UDISDOABORT = 0;\n        SZDATAWRITTEN = 0;\n        XFINISHED = false;\n    }\n    if (XSTART) {\n        XBUSY = true;\n        DITICKET = 0;\n        int64_t etc_sdo_now_us(void);\n              LISTART = etc_sdo_now_us();\n    }\n    if (XBUSY) {\n        DIMODE = 0;\n        if (EMODE == ETC_CO_MODE::ETC_CO_EXPEDITED) {\n            DIMODE = 1;\n        }\n        if (EMODE == ETC_CO_MODE::ETC_CO_SEGMENTED) {\n            DIMODE = 2;\n        }\n        int32_t etc_sdo_write(int32_t *ticket, int64_t t_start_us, uint8_t com, uint16_t device,\n                                    uint16_t index, uint8_t sub, uint32_t timeout_ms, const void *data,\n                                    uint32_t size, int32_t mode, uint32_t *abort_code, uint32_t *written);\n              int32_t ticket = DITICKET;\n              uint32_t abort_code = 0, written = 0;\n              DIRESULT = etc_sdo_write(&ticket, LISTART, USICOM, UIDEVICE, WINDEX, BYSUBINDEX, UDITIMEOUT,\n                                       PBUFFER.get_void(), SZSIZE, DIMODE, &abort_code, &written);\n              DITICKET = ticket;\n              UDISDOABORT = abort_code;\n              SZDATAWRITTEN = written;\n        if (DIRESULT != 0) {\n            XBUSY = false;\n            XFINISHED = true;\n            XDONE = DIRESULT > 0;\n            XERROR = DIRESULT < 0;\n            switch (DIRESULT) {\n                case -1:\n                    EERROR = ETC_CO_ERROR::ETC_CO_FIRST_ERROR;\n                    break;\n                case -2:\n                    EERROR = ETC_CO_ERROR::ETC_CO_OTHER_ERROR;\n                    break;\n                case -3:\n                    EERROR = ETC_CO_ERROR::ETC_CO_DATA_OVERFLOW;\n                    break;\n                case -4:\n                    EERROR = ETC_CO_ERROR::ETC_CO_TIMEOUT;\n                    break;\n            }\n        }\n    }\n}\n",
+      "deps": [
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_ERROR"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_MODE"
+        }
+      ]
+    },
+    {
+      "name": "ETC_CO_SDOWRITEDWORD",
+      "kind": "functionBlock",
+      "header": "class ETC_CO_SDOWRITEDWORD {\npublic:\n    // Inputs\n    IEC_BOOL XEXECUTE;\n    IEC_BOOL XABORT;\n    IEC_USINT USICOM;\n    IEC_UINT UIDEVICE;\n    IEC_USINT USICHANNEL;\n    IEC_WORD WINDEX;\n    IEC_BYTE BYSUBINDEX;\n    IEC_UDINT UDITIMEOUT;\n    IEC_DWORD DWDATA;\n    IEC_USINT USIDATALENGTH;\n    // Outputs\n    IEC_BOOL XDONE;\n    IEC_BOOL XBUSY;\n    IEC_BOOL XERROR;\n    IEC_ETC_CO_ERROR EERROR;\n    IEC_UDINT UDISDOABORT;\n    // Local variables\n    ETC_CO_SDOWRITE FB;\n    IEC_DWORD DWCOPY;\n\n    // Implicit IEC 61131-3 ENO pin (mirrors EN)\n    IEC_BOOL ENO = true;\n\n    // Constructor\n    ETC_CO_SDOWRITEDWORD();\n\n    // Execute function block\n    void operator()();\n\n    virtual ~ETC_CO_SDOWRITEDWORD() = default;\n};\n",
+      "cpp": "ETC_CO_SDOWRITEDWORD::ETC_CO_SDOWRITEDWORD()\n    : XABORT(false), USICOM(1), USICHANNEL(1), EERROR(ETC_CO_ERROR::ETC_CO_NO_ERROR)\n{\n    // Initialize variables\n}\n\nvoid ETC_CO_SDOWRITEDWORD::operator()() {\n    DWCOPY = DWDATA;\n    FB.XEXECUTE = XEXECUTE;\n    FB.XABORT = XABORT;\n    FB.USICOM = USICOM;\n    FB.UIDEVICE = UIDEVICE;\n    FB.WINDEX = WINDEX;\n    FB.BYSUBINDEX = BYSUBINDEX;\n    FB.UDITIMEOUT = UDITIMEOUT;\n    FB.PBUFFER = &(DWCOPY);\n    FB.SZSIZE = TO_UDINT(USIDATALENGTH);\n    FB.EMODE = ETC_CO_MODE::ETC_CO_EXPEDITED;\n    FB();\n    FB.ENO = true;\n    XDONE = FB.XDONE;\n    XBUSY = FB.XBUSY;\n    XERROR = FB.XERROR;\n    EERROR = FB.EERROR;\n    UDISDOABORT = FB.UDISDOABORT;\n}\n",
+      "deps": [
+        {
+          "library": "iec-std-functions",
+          "name": "ADR"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_ERROR"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_SDOWRITE"
+        }
+      ]
+    },
+    {
+      "name": "ETC_CO_SDOWRITE4",
+      "kind": "functionBlock",
+      "header": "class ETC_CO_SDOWRITE4 {\npublic:\n    // Inputs\n    IEC_BOOL XEXECUTE;\n    IEC_BOOL XABORT;\n    IEC_USINT USICOM;\n    IEC_UINT UIDEVICE;\n    IEC_USINT USICHANNEL;\n    IEC_WORD WINDEX;\n    IEC_BYTE BYSUBINDEX;\n    IEC_UDINT UDITIMEOUT;\n    Array1D<IEC_BYTE, 1, 4> ABYDATA;\n    IEC_USINT USIDATALENGTH;\n    // Outputs\n    IEC_BOOL XDONE;\n    IEC_BOOL XBUSY;\n    IEC_BOOL XERROR;\n    IEC_ETC_CO_ERROR EERROR;\n    IEC_UDINT UDISDOABORT;\n    // Local variables\n    ETC_CO_SDOWRITEDWORD DW;\n\n    // Implicit IEC 61131-3 ENO pin (mirrors EN)\n    IEC_BOOL ENO = true;\n\n    // Constructor\n    ETC_CO_SDOWRITE4();\n\n    // Execute function block\n    void operator()();\n\n    virtual ~ETC_CO_SDOWRITE4() = default;\n};\n",
+      "cpp": "ETC_CO_SDOWRITE4::ETC_CO_SDOWRITE4()\n    : XABORT(false), USICOM(1), USICHANNEL(1), EERROR(ETC_CO_ERROR::ETC_CO_NO_ERROR)\n{\n    // Initialize variables\n}\n\nvoid ETC_CO_SDOWRITE4::operator()() {\n    DW.XEXECUTE = XEXECUTE;\n    DW.XABORT = XABORT;\n    DW.USICOM = USICOM;\n    DW.UIDEVICE = UIDEVICE;\n    DW.WINDEX = WINDEX;\n    DW.BYSUBINDEX = BYSUBINDEX;\n    DW.UDITIMEOUT = UDITIMEOUT;\n    DW.DWDATA = (((TO_DWORD(ABYDATA.at(1))) | (SHL(TO_DWORD(ABYDATA.at(2)), 8))) | (SHL(TO_DWORD(ABYDATA.at(3)), 16))) | (SHL(TO_DWORD(ABYDATA.at(4)), 24));\n    DW.USIDATALENGTH = USIDATALENGTH;\n    DW();\n    DW.ENO = true;\n    XDONE = DW.XDONE;\n    XBUSY = DW.XBUSY;\n    XERROR = DW.XERROR;\n    EERROR = DW.EERROR;\n    UDISDOABORT = DW.UDISDOABORT;\n}\n",
+      "deps": [
+        {
+          "library": "iec-std-functions",
+          "name": "SHL"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_ERROR"
+        },
+        {
+          "library": "pico-ecat",
+          "name": "ETC_CO_SDOWRITEDWORD"
+        }
+      ]
+    },
+    {
+      "name": "ETC_TOUDINT",
+      "kind": "function",
+      "header": "IEC_UDINT ETC_TOUDINT(IEC_LREAL FVALUE);",
+      "cpp": "IEC_UDINT ETC_TOUDINT([[maybe_unused]] IEC_LREAL FVALUE) {\n    IEC_UDINT ETC_TOUDINT_result;\n    if (FVALUE <= 0.0) {\n        ETC_TOUDINT_result = 0;\n    } else if (FVALUE >= 4294967295.0) {\n        ETC_TOUDINT_result = 4294967295;\n    } else {\n        ETC_TOUDINT_result = TO_UDINT(FVALUE);\n    }\n    return ETC_TOUDINT_result;\n}\n",
+      "deps": []
+    },
+    {
+      "name": "ETC_TODINT",
+      "kind": "function",
+      "header": "IEC_DINT ETC_TODINT(IEC_LREAL FVALUE);",
+      "cpp": "IEC_DINT ETC_TODINT([[maybe_unused]] IEC_LREAL FVALUE) {\n    IEC_DINT ETC_TODINT_result;\n    if (FVALUE <= -2147483647.0) {\n        ETC_TODINT_result = -2147483647;\n    } else if (FVALUE >= 2147483647.0) {\n        ETC_TODINT_result = 2147483647;\n    } else {\n        ETC_TODINT_result = TO_DINT(FVALUE);\n    }\n    return ETC_TODINT_result;\n}\n",
+      "deps": []
+    }
+  ],
+  "dependencies": [
+    {
+      "name": "additional-function-blocks",
+      "version": "1.0.0"
+    },
+    {
+      "name": "iec-standard-fb",
+      "version": "1.0.0"
+    },
+    {
+      "name": "iec-std-functions",
+      "version": "1.0.0"
+    },
+    {
+      "name": "oscat-basic",
+      "version": "335.0.0"
+    },
+    {
+      "name": "plcopen-softmotion",
+      "version": "0.1.0"
+    }
+  ],
+  "sources": [
+    {
+      "fileName": "etc_axis.st",
+      "source": "(* etc_axis.st - CiA402 drive on EtherCAT for the MC_ blocks of STruC++\r\n   (plcopen-softmotion). Part of the library pico-ecat: nothing to copy.\r\n   See docs/how_it_works.txt, 13.\r\n\r\n   Call ETC_AxisDS402 once per scan for every drive, BEFORE the MC_ blocks, and\r\n   the MC_ blocks always in this order (they share the controlword):\r\n\r\n     drive(Axis := ax, uiAlias := 1);     or  drive(Axis := ax, iAxis := 0);\r\n     power(Axis := ax, Enable := ...);\r\n     reset(Axis := ax, Execute := ...);\r\n     stop (Axis := ax, Execute := ...);\r\n     move (Axis := ax, Execute := ...);\r\n     home (Axis := ax, Execute := ...);\r\n\r\n   Which drive: uiAlias = the Alias ID set on the drive (1..255, AS715N: C13.01), so\r\n   the place in the cable does not matter. Every drive its own. Not found, or two\r\n   drives with the same one: the axis stays offline, never another drive instead.\r\n   uiAlias = 0 (default): iAxis = place among the drives on the bus. That number\r\n   shifts when a drive in front is added, removed or fails.\r\n\r\n   Positions, velocities and accelerations are in user units of the drive.\r\n\r\n   - Per axis one stop block (MC_Stop OR MC_Halt) and one move block\r\n     (MC_MoveAbsolute OR MC_MoveRelative): a second one, even with Execute FALSE,\r\n     switches off the bits of the first.\r\n   - After a PLC stop, a fault or lost communication the axis stays off until\r\n     Enable of MC_Power has been FALSE. Connect Enable to a switch or button,\r\n     never to TRUE.\r\n   - MC_Power.Status stays TRUE after an error: use xEnabled of this block.\r\n   - A movement that is stopped ends with Error, not with CommandAborted.\r\n   - MC_MoveVelocity is not supported.\r\n   - MC_Home: method, speeds and offset (6098, 6099, 607C) are set on the drive;\r\n     its input Position does nothing.\r\n   - Limits: 607D is read-only on the AS715N. Set Axis.fSWLimitNegative,\r\n     Axis.fSWLimitPositive and Axis.bSWLimitEnable; a target outside is refused. *)\r\n\r\nFUNCTION ETC_ToUDINT : UDINT      (* negative = 0, too large = the maximum *)\r\n  VAR_INPUT\r\n    fValue : LREAL;\r\n  END_VAR\r\n  IF fValue <= 0.0 THEN\r\n    ETC_ToUDINT := 0;\r\n  ELSIF fValue >= 4294967295.0 THEN\r\n    ETC_ToUDINT := 4294967295;\r\n  ELSE\r\n    ETC_ToUDINT := LREAL_TO_UDINT(fValue);\r\n  END_IF;\r\nEND_FUNCTION\r\n\r\nFUNCTION ETC_ToDINT : DINT\r\n  VAR_INPUT\r\n    fValue : LREAL;\r\n  END_VAR\r\n  IF fValue <= -2147483647.0 THEN\r\n    ETC_ToDINT := -2147483647;\r\n  ELSIF fValue >= 2147483647.0 THEN\r\n    ETC_ToDINT := 2147483647;\r\n  ELSE\r\n    ETC_ToDINT := LREAL_TO_DINT(fValue);\r\n  END_IF;\r\nEND_FUNCTION\r\n\r\nFUNCTION_BLOCK ETC_AxisDS402\r\n  VAR_IN_OUT\r\n    Axis : AXIS_REF_SM3;\r\n  END_VAR\r\n  VAR_INPUT\r\n    iAxis               : INT;             (* 0 = first drive on the bus, see the log *)\r\n    uiAlias             : UINT := 0;       (* Alias ID of the drive; 0 = use iAxis *)\r\n    fStandstillVelocity : LREAL := 100.0;  (* up to this velocity = standstill [u/s] *)\r\n  END_VAR\r\n  VAR_OUTPUT\r\n    xOnline         : BOOL;    (* drive in OP *)\r\n    xEnabled        : BOOL;    (* the drive itself reports operation enabled *)\r\n    xLocked         : BOOL;    (* off by the guard: make Enable of MC_Power FALSE *)\r\n    uiErrorCode     : UINT;    (* 603F *)\r\n    udiDigitalInput : UDINT;   (* 60FD: bit 0 neg. limit, 1 pos. limit, 2 home *)\r\n    uiDevice        : UINT;    (* for uiDevice of the SDO blocks; 0 = no such drive *)\r\n  END_VAR\r\n  VAR\r\n    bridge        : SM_Drive_GenericDS402;\r\n    uiControl     : UINT;\r\n    siMode        : SINT;\r\n    diTarget      : DINT;\r\n    udiVel        : UDINT;\r\n    udiAcc        : UDINT;\r\n    udiDec        : UDINT;\r\n    diMin         : DINT;\r\n    diMax         : DINT;\r\n    udiStandstill : UDINT;\r\n    uiStatus      : UINT;\r\n    siModeAct     : SINT;\r\n    diPos         : DINT;\r\n    diVel         : DINT;\r\n    usiFlags      : USINT;\r\n  END_VAR\r\n\r\n  uiControl := Axis.Drive.ControlWord;\r\n  siMode    := Axis.Drive.Modes_of_operation;\r\n  diTarget  := Axis.Drive.Target_Position;\r\n  udiVel    := Axis.Drive.Profile_Velocity;\r\n  udiAcc    := ETC_ToUDINT(Axis.fSetAcceleration * Axis.fIncPerUnit);\r\n  udiDec    := ETC_ToUDINT(Axis.fSetDeceleration * Axis.fIncPerUnit);\r\n  udiStandstill := ETC_ToUDINT(fStandstillVelocity * Axis.fIncPerUnit);\r\n  diMin := 0;\r\n  diMax := 0;\r\n  IF Axis.bSWLimitEnable THEN\r\n    diMin := ETC_ToDINT(Axis.fSWLimitNegative * Axis.fIncPerUnit);\r\n    diMax := ETC_ToDINT(Axis.fSWLimitPositive * Axis.fIncPerUnit);\r\n  END_IF;\r\n\r\n  {external\r\n    uint16_t etc_axis_exchange(int16_t axis, uint16_t alias, uint16_t cw, int8_t mode,\r\n                               int32_t target, uint32_t vel, uint32_t acc, uint32_t dec, int32_t min, int32_t max,\r\n                               uint32_t standstill, int8_t *mode_act, int32_t *pos,\r\n                               int32_t *vel_act, uint16_t *error, uint32_t *din, uint8_t *flags,\r\n                               uint16_t *device);\r\n    int8_t mode_act = SIMODEACT;\r\n    int32_t pos = DIPOS, vel_act = DIVEL;\r\n    uint16_t error = UIERRORCODE;\r\n    uint32_t din = UDIDIGITALINPUT;\r\n    uint8_t flags = 0;\r\n    uint16_t device = 0;\r\n    UISTATUS = etc_axis_exchange(IAXIS, UIALIAS, UICONTROL, SIMODE, DITARGET, UDIVEL, UDIACC, UDIDEC,\r\n                                 DIMIN, DIMAX, UDISTANDSTILL, &mode_act, &pos, &vel_act, &error,\r\n                                 &din, &flags, &device);\r\n    SIMODEACT = mode_act;\r\n    DIPOS = pos;\r\n    DIVEL = vel_act;\r\n    UIERRORCODE = error;\r\n    UDIDIGITALINPUT = din;\r\n    USIFLAGS = flags;\r\n    UIDEVICE = device;\r\n  }\r\n  xOnline  := usiFlags.0;\r\n  xEnabled := usiFlags.1;\r\n  xLocked  := usiFlags.2;\r\n\r\n  bridge(Axis := Axis, wStatusWord := uiStatus, siModesDisplay := siModeAct,\r\n         diActualPosition := diPos, diActualVelocity := diVel, bOnline := xOnline);\r\nEND_FUNCTION_BLOCK\r\n"
+    },
+    {
+      "fileName": "etc_co_sdo.st",
+      "source": "(* etc_co_sdo.st - write CoE objects (SDO) from the PLC program.\n   Same interface as ETC_CO_SdoWrite, ETC_CO_SdoWrite4 and ETC_CO_SdoWriteDWord\n   of the CODESYS library IODrvEtherCAT / EtherCATStack.\n\n   Part of the library pico-ecat: nothing to copy. The work is done by\n   firmware/plc_sdo.cpp, see docs/how_it_works.txt, 12.\n\n   xExecute   rising edge starts. When it goes FALSE before the end, the write\n              goes on and xDone / xError is TRUE for one call.\n   xAbort     TRUE: stop and reset the outputs. The slave may already have\n              taken the value.\n   uiDevice   1001 = first slave on the bus, 1002 = second, ... (couplers count)\n   udiTimeOut in ms, including the wait for another SDO block; 0 = 1000 ms.\n              After a timeout the slave may still have taken the value.\n   pBuffer    ADR of ONE variable of 1, 2, 4 or 8 bytes (USINT, INT, DINT, REAL,\n              LINT, ...), declared in the program itself, not VAR_EXTERNAL.\n              Unlike CODESYS no ARRAY, STRUCT or STRING: STruC++ stores those with\n              extra bytes in between. SIZEOF of an ARRAY gives\n              ETC_CO_DATA_OVERFLOW; never fill in the size of an ARRAY by hand,\n              that would send wrong data.\n   Call the block every scan until xBusy is FALSE. *)\n\nTYPE\n  ETC_CO_ERROR : (\n    ETC_CO_NO_ERROR      := 0,\n    ETC_CO_FIRST_ERROR   := 1,     (* aborted by the slave, reason in udiSdoAbort *)\n    ETC_CO_OTHER_ERROR   := 2,     (* no bus, no such slave, no CoE, wrong input  *)\n    ETC_CO_DATA_OVERFLOW := 3,     (* szSize not 1, 2, 4 or 8 *)\n    ETC_CO_TIMEOUT       := 4,\n    ETC_CO_FIRST_MF      := 33,\n    ETC_CO_LAST_ERROR    := 256\n  );\n  ETC_CO_MODE : (\n    ETC_CO_AUTO      := 0,\n    ETC_CO_EXPEDITED := 1,\n    ETC_CO_SEGMENTED := 2\n  );\nEND_TYPE\n\nFUNCTION_BLOCK ETC_CO_SdoWrite\n  VAR_INPUT\n    xExecute   : BOOL;\n    xAbort     : BOOL := FALSE;\n    usiCom     : USINT := 1;       (* master, only 1 exists *)\n    uiDevice   : UINT;\n    usiChannel : USINT := 1;       (* not used *)\n    wIndex     : WORD;\n    bySubindex : BYTE;\n    udiTimeOut : UDINT;\n    pBuffer    : POINTER TO BYTE;  (* ADR(variable) *)\n    szSize     : UDINT;            (* SIZEOF(variable) *)\n    eMode      : ETC_CO_MODE := ETC_CO_AUTO;\n  END_VAR\n  VAR_OUTPUT\n    xDone         : BOOL;\n    xBusy         : BOOL;\n    xError        : BOOL;\n    eError        : ETC_CO_ERROR := ETC_CO_NO_ERROR;\n    udiSdoAbort   : UDINT;\n    szDataWritten : UDINT;\n  END_VAR\n  VAR\n    xOld      : BOOL;\n    xStart    : BOOL;\n    xFinished : BOOL;\n    diTicket  : DINT;              (* 0 = still waiting for its turn *)\n    diResult  : DINT;              (* 0 = busy, 1 = done, < 0 = -ETC_CO_ERROR *)\n    liStart   : LINT;              (* us *)\n    diMode    : DINT;\n  END_VAR\n\n  xStart := xExecute AND NOT xOld AND NOT xBusy AND NOT xAbort;\n  xOld := xExecute;\n\n  IF xAbort AND xBusy THEN\n    {external\n      void etc_sdo_cancel(int32_t ticket);\n      etc_sdo_cancel(DITICKET);\n    }\n  END_IF;\n  IF xAbort OR xStart OR (xFinished AND NOT xExecute) THEN\n    xDone := FALSE;\n    xBusy := FALSE;\n    xError := FALSE;\n    eError := ETC_CO_NO_ERROR;\n    udiSdoAbort := 0;\n    szDataWritten := 0;\n    xFinished := FALSE;\n  END_IF;\n  IF xStart THEN\n    xBusy := TRUE;\n    diTicket := 0;\n    {external\n      int64_t etc_sdo_now_us(void);\n      LISTART = etc_sdo_now_us();\n    }\n  END_IF;\n\n  IF xBusy THEN\n    diMode := 0;\n    IF eMode = ETC_CO_EXPEDITED THEN diMode := 1; END_IF;\n    IF eMode = ETC_CO_SEGMENTED THEN diMode := 2; END_IF;\n    {external\n      int32_t etc_sdo_write(int32_t *ticket, int64_t t_start_us, uint8_t com, uint16_t device,\n                            uint16_t index, uint8_t sub, uint32_t timeout_ms, const void *data,\n                            uint32_t size, int32_t mode, uint32_t *abort_code, uint32_t *written);\n      int32_t ticket = DITICKET;\n      uint32_t abort_code = 0, written = 0;\n      DIRESULT = etc_sdo_write(&ticket, LISTART, USICOM, UIDEVICE, WINDEX, BYSUBINDEX, UDITIMEOUT,\n                               PBUFFER.get_void(), SZSIZE, DIMODE, &abort_code, &written);\n      DITICKET = ticket;\n      UDISDOABORT = abort_code;\n      SZDATAWRITTEN = written;\n    }\n    IF diResult <> 0 THEN\n      xBusy := FALSE;\n      xFinished := TRUE;\n      xDone := diResult > 0;\n      xError := diResult < 0;\n      CASE diResult OF\n        -1: eError := ETC_CO_FIRST_ERROR;\n        -2: eError := ETC_CO_OTHER_ERROR;\n        -3: eError := ETC_CO_DATA_OVERFLOW;\n        -4: eError := ETC_CO_TIMEOUT;\n      END_CASE;\n    END_IF;\n  END_IF;\nEND_FUNCTION_BLOCK\n\n(* 1, 2 or 4 bytes, in an array. *)\nFUNCTION_BLOCK ETC_CO_SdoWrite4\n  VAR_INPUT\n    xExecute      : BOOL;\n    xAbort        : BOOL := FALSE;\n    usiCom        : USINT := 1;\n    uiDevice      : UINT;\n    usiChannel    : USINT := 1;\n    wIndex        : WORD;\n    bySubindex    : BYTE;\n    udiTimeOut    : UDINT;\n    abyData       : ARRAY[1..4] OF BYTE;\n    usiDataLength : USINT;\n  END_VAR\n  VAR_OUTPUT\n    xDone       : BOOL;\n    xBusy       : BOOL;\n    xError      : BOOL;\n    eError      : ETC_CO_ERROR := ETC_CO_NO_ERROR;\n    udiSdoAbort : UDINT;\n  END_VAR\n  VAR\n    dw : ETC_CO_SdoWriteDWord;\n  END_VAR\n  dw(xExecute := xExecute, xAbort := xAbort, usiCom := usiCom, uiDevice := uiDevice,\n     wIndex := wIndex, bySubindex := bySubindex, udiTimeOut := udiTimeOut,\n     dwData := BYTE_TO_DWORD(abyData[1]) OR SHL(BYTE_TO_DWORD(abyData[2]), 8)\n            OR SHL(BYTE_TO_DWORD(abyData[3]), 16) OR SHL(BYTE_TO_DWORD(abyData[4]), 24),\n     usiDataLength := usiDataLength);\n  xDone := dw.xDone;\n  xBusy := dw.xBusy;\n  xError := dw.xError;\n  eError := dw.eError;\n  udiSdoAbort := dw.udiSdoAbort;\nEND_FUNCTION_BLOCK\n\n(* 1, 2 or 4 bytes, in a DWORD (low byte first). *)\nFUNCTION_BLOCK ETC_CO_SdoWriteDWord\n  VAR_INPUT\n    xExecute      : BOOL;\n    xAbort        : BOOL := FALSE;\n    usiCom        : USINT := 1;\n    uiDevice      : UINT;\n    usiChannel    : USINT := 1;\n    wIndex        : WORD;\n    bySubindex    : BYTE;\n    udiTimeOut    : UDINT;\n    dwData        : DWORD;\n    usiDataLength : USINT;\n  END_VAR\n  VAR_OUTPUT\n    xDone       : BOOL;\n    xBusy       : BOOL;\n    xError      : BOOL;\n    eError      : ETC_CO_ERROR := ETC_CO_NO_ERROR;\n    udiSdoAbort : UDINT;\n  END_VAR\n  VAR\n    fb : ETC_CO_SdoWrite;\n    dwCopy : DWORD;\n  END_VAR\n  dwCopy := dwData;\n  fb(xExecute := xExecute, xAbort := xAbort, usiCom := usiCom, uiDevice := uiDevice,\n     wIndex := wIndex, bySubindex := bySubindex, udiTimeOut := udiTimeOut,\n     pBuffer := ADR(dwCopy), szSize := USINT_TO_UDINT(usiDataLength), eMode := ETC_CO_EXPEDITED);\n  xDone := fb.xDone;\n  xBusy := fb.xBusy;\n  xError := fb.xError;\n  eError := fb.eError;\n  udiSdoAbort := fb.udiSdoAbort;\nEND_FUNCTION_BLOCK\n"
+    }
+  ]
+}

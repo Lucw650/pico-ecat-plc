@@ -280,7 +280,7 @@ outputs when a cable is disconnected.
 ===============================
 lib/st/etc_co_sdo.st holds ETC_CO_SdoWrite, ETC_CO_SdoWrite4 and
 ETC_CO_SdoWriteDWord, with the inputs, outputs and error codes of the CODESYS
-blocks of the same name. Copy the file into the project folder.
+blocks of the same name. They are in the library pico-ecat: nothing to copy.
 
   VAR
     write : ETC_CO_SdoWrite;
@@ -327,8 +327,8 @@ There are two ways; the program decides which one the firmware uses, for all dri
 Never use ETC_AxisDS402 in a program with addresses of a.
 
 The MC_ blocks come with STruC++ (library plcopen-softmotion, on top of OpenSML,
-GPL-3.0). lib/st/etc_axis.st connects them to a drive on the bus; copy it into the
-project folder. Examples: projects/MC_AB and projects/cia402_test (shuttle that starts
+GPL-3.0). lib/st/etc_axis.st connects them to a drive on the bus (library pico-ecat,
+nothing to copy). Examples: projects/MC_AB and projects/cia402_test (shuttle that starts
 by itself; writes gear, quick stop, windows and homing method with SDO first).
 
   MC_ blocks -> AXIS_REF_SM3 -> ETC_AxisDS402 -> guard on core 1 -> PDO -> drive

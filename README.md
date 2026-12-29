@@ -62,8 +62,10 @@ lib/ethercat/                EtherCAT master: core + I/O API + W55RP20 port
                              sim_cia402_test.c: start-up of a drive;
                              sim_guard_test.c: guard between program and drive
   docs/                      io_api_usage.txt, io_numbering.txt
+lib/stlib/pico-ecat.stlib    library made from lib/st by tools/st_flash.sh: the blocks below,
+                             in every project without copying
 lib/st/etc_co_sdo.st         ST blocks ETC_CO_SdoWrite, -4 and -DWord (SDO write as in CODESYS):
-                             copy into a project, see docs/how_it_works.txt, 12
+                             see docs/how_it_works.txt, 12
 lib/st/etc_axis.st           ST block ETC_AxisDS402: CiA402 drive for the MC_ blocks of STruC++,
                              example projects/MC_AB
 firmware/                    pico-sdk/VS Code project (target pico_ecat_plc)

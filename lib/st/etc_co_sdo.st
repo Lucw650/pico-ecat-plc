@@ -2,7 +2,7 @@
    Same interface as ETC_CO_SdoWrite, ETC_CO_SdoWrite4 and ETC_CO_SdoWriteDWord
    of the CODESYS library IODrvEtherCAT / EtherCATStack.
 
-   Use: copy this file into the project folder. The work is done by
+   Part of the library pico-ecat: nothing to copy. The work is done by
    firmware/plc_sdo.cpp, see docs/how_it_works.txt, 12.
 
    xExecute   rising edge starts. When it goes FALSE before the end, the write

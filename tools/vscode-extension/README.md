@@ -30,6 +30,13 @@ Then in VS Code: Ctrl+Shift+P > `Developer: Reload Window`. Without `-Install`
 the script only creates the `.vsix` (Extensions > ... > Install from VSIX).
 After a change, increase `version` in `package.json`.
 
+## Library
+
+When an `.st` file is opened, the extension adds `lib/stlib` of the repo to
+`strucpp.libraryPaths` in the user settings. The ST editor then knows the blocks of
+`lib/st/` (`ETC_AxisDS402`, `ETC_CO_SdoWrite`, ...). After a change in `lib/st/`: build, then
+Ctrl+Shift+P > `STruC++: Refresh Libraries`.
+
 ## Settings
 
 - `picoEcatPlc.repoPath`: folder of the repo. Filled in automatically on first
