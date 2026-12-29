@@ -238,7 +238,8 @@ Note:
   - On the W55RP20 with an AS715N through ETC_AxisDS402 (29-12-2026, projects/cia402_test,
     behind 7 I/O modules and an EK1100): drive found by Alias ID 1, 7 SDO writes, MC_Power,
     MC_Home (method 35), MC_MoveAbsolute; shuttle of 50 mm at 10 mm/s; 0 bad cycles in 4700.
-    At every start the drive reports 0x8700 for a moment; it clears before switching on.
+    After flashing the drive reports 0x8700 for a moment; it clears before switching on,
+    see 13, Error codes.
     Only in simulation: more than 1 drive, wrong or equal aliases, a fault, PLC STOP or
     drive off while moving. Not tested: pulling the cable.
   - Pico 2 W with an external W5500: only built, not yet run on hardware.
@@ -372,6 +373,15 @@ Limits of the blocks themselves:
     input Position does nothing. For a change of mode (move <-> home) the drive is
     disabled for a few scans: a vertical axis needs a brake.
   - MC_MoveVelocity does not work: 60FF is not in the PDO.
+
+Error codes of the AS715N in the log (603F; manual of the drive, chapter 10):
+  - 0x8700, synchronization: one code for ErC1.0 - ErC2.0 (and Er74.1, Er74.2); the panel
+    shows which one. Seen at every start after flashing, probably because the frames
+    then stop suddenly; it goes away by itself when the bus is in OP. During operation:
+    check the cable, the cycle and C13.06.
+  - 0x0FFF, "factory fault": the manual gives no cause. Seen once, right after 0x8700.
+Stop the PLC with 's' before flashing: otherwise a moving axis is not stopped by the
+guard but only by the drive itself, on the loss of the bus.
 
 The guard is not a safety function. When the cable breaks or the controller loses
 power only the drive itself can stop: use a hardware emergency stop (STO).

@@ -119,6 +119,8 @@ Tested on a STEPPERONLINE AS715N (29-12-2026). The header of
 - `MC_Home` makes the present position 0 without motion (`PLC_DRIVE_HOME_METHOD` = 35).
   The firmware sets the home offset 0x607C of the drive to 0 for this.
 - AS715N: C13.06 (sync error threshold) must be 3000 ns. At 48 ns it gave Er C1.0.
+- Stop the PLC with `s` before flashing: otherwise a moving axis only stops on the loss of
+  the bus (error 0x8700, see `docs/how_it_works.txt`, 13).
 - PLC in STOP or core 0 silent: the drive gets a quick stop. This is no safety
   function: use the STO or emergency stop of the drive.
 
