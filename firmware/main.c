@@ -400,7 +400,7 @@ static void write_outputs(const img_out_t *out)
 }
 
 /* Drives: words of the program through the guard (plc_axis.cpp), report changes. */
-static void run_drives(int run, int log_pos)
+static void run_drives(int run)
 {
     static ecat_guard_stat_t prev[ECAT_AXES_MAX];
     int i;
@@ -408,7 +408,7 @@ static void run_drives(int run, int log_pos)
     for (i = 0; i < n_axes; i++) {
         const ecat_guard_stat_t *s = plc_axis_stat(i);
         ecat_guard_stat_t *p = &prev[i];
-        int changed, pos;
+        int changed;
 
         if (!axis[i].ready)
             continue;
@@ -419,19 +419,11 @@ static void run_drives(int run, int log_pos)
             log_msg("axis %d: communication NOT OK", i);
         changed = s->valid && (!p->valid || s->in.error != p->in.error ||
                                (s->in.statusword & 0x6F) != (p->in.statusword & 0x6F));
-        pos = s->valid && log_pos && s->in.position != p->in.position;
         if (changed)
             log_msg("axis %d: %s (statusword 0x%04X, error 0x%04X), position %ld", i,
                     ecat_cia402_state_str(s->in.statusword), s->in.statusword, s->in.error,
                     (long)s->in.position);
-        else if (pos)
-            log_msg("axis %d: position %ld", i, (long)s->in.position);
-        {
-            int32_t old = p->in.position;
-            *p = *s;
-            if (!changed && !pos)
-                p->in.position = old;            /* last one that was reported */
-        }
+        *p = *s;
     }
 }
 
@@ -444,7 +436,7 @@ static void stop_drives(void)
         ecat_wait_cycle(&m);
         ecat_pd_exchange(&m);
         busy = 0;
-        run_drives(0, 0);
+        run_drives(0);
         for (i = 0; i < n_axes; i++) {
             const ecat_guard_stat_t *s = plc_axis_stat(i);
             uint16_t st = s->in.statusword & 0x6F;
@@ -461,13 +453,13 @@ static void ecat_run(void)
 {
     static img_in_t  in;
     static img_out_t out;
-    uint32_t bad_t = 0, t_log = time_us_32(), t_start = t_log, t_pos = t_log, t_prev = t_log;
+    uint32_t bad_t = 0, t_log = time_us_32(), t_start = t_log, t_prev = t_log;
     uint8_t ok_prev[IMG_MOD_MAX];
     int i, settled = 0;
 
     for (;;) {
         uint32_t t0;
-        int rr, log_pos, plc_run;
+        int rr, plc_run;
 
         ecat_wait_cycle(&m);
         t0 = time_us_32();
@@ -475,16 +467,13 @@ static void ecat_run(void)
             io_status.wkc_err++;
         rr = ecat_recover(&m);
         ecat_io_process();
-        log_pos = t0 - t_pos >= 1000000u;      /* position: at most once a second */
-        if (log_pos)
-            t_pos = t0;
 
         read_inputs(&in);
         io_image_put_inputs(&in);
         plc_run = io_image_get_outputs(&out) && layout_ok;
         if (!plc_run)
             memset(&out, 0, sizeof out);
-        run_drives(plc_run, log_pos);
+        run_drives(plc_run);
         drives_write(&out, plc_run);
         if (layout_ok) {
             write_outputs(&out);

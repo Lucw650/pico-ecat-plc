@@ -169,8 +169,8 @@ keeps trying to get it into OP; if it falls back to INIT, it is left alone until
 the next bus restart. PLC_EXPECTED_MODULES does not look at unknown slaves.
 
 CiA402 drives (object 1000 = 402; made for the StepperOnline AS715N) are started
-as "axis 0", "axis 1", ... in cable order: PDO mapping, DC, OP. State, error code
-and position go to the log. How the program uses them: see 13.
+as "axis 0", "axis 1", ... in cable order: PDO mapping, DC, OP. Every change of
+state goes to the log, with error code and position. How the program uses them: see 13.
 With a drive the whole bus runs at 4 ms with DC (ECAT_DRIVE_CYCLE_NS) instead of
 2 ms. A drive that is missing or refuses does not block the I/O modules. When a
 drive comes back after a loss of power, the bus restarts: outputs are 0 meanwhile.
@@ -382,7 +382,8 @@ First test on hardware (projects/MC_AB). Beforehand: connect the STO and check t
 works; set homing (6098, 6099, 607C) and quick stop (6085) on the drive; set the
 constants at the top of main.st for the machine.
   1. Read only: leave the switch on GPIO0 open. The log shows "axis 0: switch on
-     disabled". Turn the axis by hand if that is safe: the position must follow.
+     disabled". The position is in the same line: turn the axis by hand if
+     that is safe, press 'x' and compare.
   2. Switch on (close GPIO0): the axis stays where it is, GPIO8 goes on.
   3. Stop contact on GPIO4: normally closed to GND. Open or not connected = stop,
      and nothing moves.
