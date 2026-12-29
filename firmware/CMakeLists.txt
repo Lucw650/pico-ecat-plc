@@ -148,7 +148,8 @@ message(STATUS "PLC program: ${PLC_GEN_DIR}/${PLC_HEADER}, ${PLC_CONFIG_CLASS}")
 
 # ---- own code ----
 if(PLC_ETHERCAT)
-    set(MAIN_SRC ${CMAKE_CURRENT_LIST_DIR}/main.c)         # startup, core 1: EtherCAT loop
+    set(MAIN_SRC ${CMAKE_CURRENT_LIST_DIR}/main.c          # startup, core 1: EtherCAT loop
+                 ${CMAKE_CURRENT_LIST_DIR}/drive.c)        # CiA 402 drives as I/O (%..300)
 else()
     set(MAIN_SRC ${CMAKE_CURRENT_LIST_DIR}/main_gpio.c)    # startup, core 1: output guard only
 endif()
@@ -196,6 +197,16 @@ set_property(SOURCE ${CMAKE_CURRENT_LIST_DIR}/plc_runtime.cpp APPEND PROPERTY CO
     "PLC_HEADER=\"${PLC_HEADER}\""
     "PLC_CONFIG_CLASS=strucpp::${PLC_CONFIG_CLASS}"
 )
+
+# Boards with EtherCAT: run from RAM. From flash the PLC program on core 0 and the
+# EtherCAT loop on core 1 share the small flash cache; the frames then leave up to
+# 0.4 ms late (measured on the W55RP20, from RAM 20 us) and a drive with DC may trip.
+# The program must fit in RAM together with its data; if linking fails on that:
+# -DPLC_RUN_FROM_RAM=OFF.
+option(PLC_RUN_FROM_RAM "Run from RAM on boards with EtherCAT" ON)
+if(PLC_ETHERCAT AND PLC_RUN_FROM_RAM)
+    pico_set_binary_type(pico_ecat_plc copy_to_ram)
+endif()
 
 # printf over USB (CDC), not over UART
 pico_enable_stdio_usb(pico_ecat_plc 1)

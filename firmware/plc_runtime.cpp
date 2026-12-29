@@ -48,6 +48,7 @@ static uint8_t  lv_ok[locatedVarsCount + 1];     // 1 = address exists
 static bool     uses_bus;                        // program has bus addresses
 static bool     bus_checked;                     // addresses checked against the real bus
 static int      monitor;
+static uint8_t  keys;                            // %IB94: switches from the USB console
 
 static img_in_t  in;
 static img_out_t out;
@@ -85,12 +86,14 @@ static const char *fmt_addr(const LocatedVar &lv, char *b, int n)
     return b;
 }
 
-static bool is_local(const LocatedVar &lv) { return lv.byte_index >= LOCAL_IO_BASE; }
+static bool is_drive(const LocatedVar &lv) { return lv.byte_index >= IMG_DRV_BASE; }
+static bool is_local(const LocatedVar &lv) { return lv.byte_index >= LOCAL_IO_BASE && !is_drive(lv); }
 
 // Does the variable need the EtherCAT bus? (the status bits do not)
 static bool is_bus(const LocatedVar &lv)
 {
     if (is_local(lv)) return false;
+    if (is_drive(lv)) return true;
     return lv.byte_index < IMG_BUS_MAX ||
            (lv.area == LocatedArea::Input && lv.size == LocatedSize::Word);
 }
@@ -105,12 +108,30 @@ static const char *check_local(const LocatedVar &lv)
                                   output);
 }
 
+// CiA 402 drive (drive.h): %IW/%QW/%ID/%QD/%IB/%QB/%IX 300 + 10 * drive
+static const char *check_drive(const LocatedVar &lv, const img_layout_t *L)
+{
+    int d = (lv.byte_index - IMG_DRV_BASE) / IMG_DRV_STEP;
+    unsigned o = (lv.byte_index - IMG_DRV_BASE) % IMG_DRV_STEP;
+    bool input = lv.area == LocatedArea::Input, ok = false;
+    if (d >= (L ? L->n_drives : IMG_DRIVES)) return "no such drive on the bus";
+    switch (lv.size) {
+    case LocatedSize::Bit:   ok = input && o == 1 && lv.bit_index == 0; break;
+    case LocatedSize::Byte:  ok = o == 0; break;
+    case LocatedSize::Word:  ok = o < (input ? 2u : 1u); break;
+    case LocatedSize::DWord: ok = o < (input ? (unsigned)IMG_DRV_ID : (unsigned)IMG_DRV_QD); break;
+    default: break;
+    }
+    return ok ? nullptr : "a drive does not have this address";
+}
+
 // L = nullptr: bus not known yet, only check whether the address is possible.
 static const char *check_one(const LocatedVar &lv, const img_layout_t *L)
 {
     unsigned i = lv.byte_index, bit = lv.bit_index;
     if (!lv.pointer)                        return "not bound (no pointer)";
     if (lv.area == LocatedArea::Memory)     return "%M not supported";
+    if (PLC_ETHERCAT && is_drive(lv))       return check_drive(lv, L);
     if (lv.size != LocatedSize::Bit && lv.size != LocatedSize::Byte && lv.size != LocatedSize::Word)
                                             return "only X (bit), B (byte) and W (word) supported";
     if (lv.size == LocatedSize::Bit && bit > 7) return "bit > 7";
@@ -123,12 +144,12 @@ static const char *check_one(const LocatedVar &lv, const img_layout_t *L)
             if (i >= IMG_MODOK_BYTE && i < IMG_CLOCK_BYTE &&
                 (!L || (int)((i - IMG_MODOK_BYTE) * 8 + bit) < L->n_modules))
                 return nullptr;
-            if (i == IMG_CLOCK_BYTE)                              return nullptr;
+            if (i == IMG_CLOCK_BYTE || i == IMG_KEYS_BYTE)        return nullptr;
             return "no digital input on the bus";
         }
         if (lv.size == LocatedSize::Byte) {
             if (i < IMG_BUS_MAX && (!L || L->di_mask[i]))         return nullptr;
-            if (i >= IMG_STAT_BYTE && i <= IMG_CLOCK_BYTE)        return nullptr;
+            if (i >= IMG_STAT_BYTE && i <= IMG_KEYS_BYTE)        return nullptr;
             return "no digital input byte on the bus";
         }
         unsigned n = L ? L->ai_words : IMG_BUS_MAX;
@@ -156,7 +177,7 @@ static int check_overlap(void)
     for (uint32_t i = 0; i < locatedVarsCount; ++i) {
         const LocatedVar &lv = locatedVars[i];
         char b[16];
-        if (!lv_ok[i] || lv.area != LocatedArea::Output) continue;
+        if (!lv_ok[i] || lv.area != LocatedArea::Output || is_drive(lv)) continue;
         bool clash;
         if (lv.size == LocatedSize::Word) {
             clash = aq_used[lv.byte_index];
@@ -195,11 +216,35 @@ static int check_addresses(const img_layout_t *L, bool log)
 
 // ---------------------------------------------------------------- scan
 
+static void drive_in(const LocatedVar &lv)
+{
+    const img_drive_in_t &D = in.drv[(lv.byte_index - IMG_DRV_BASE) / IMG_DRV_STEP];
+    unsigned o = (lv.byte_index - IMG_DRV_BASE) % IMG_DRV_STEP;
+    switch (lv.size) {
+    case LocatedSize::Bit:   *(bool *)lv.pointer = D.online; break;
+    case LocatedSize::Byte:  *(uint8_t *)lv.pointer = D.mode; break;
+    case LocatedSize::Word:  *(uint16_t *)lv.pointer = o ? D.error : D.status; break;
+    default:                 *(uint32_t *)lv.pointer = D.d[o]; break;
+    }
+}
+
+static void drive_out(const LocatedVar &lv)
+{
+    img_drive_out_t &D = out.drv[(lv.byte_index - IMG_DRV_BASE) / IMG_DRV_STEP];
+    unsigned o = (lv.byte_index - IMG_DRV_BASE) % IMG_DRV_STEP;
+    switch (lv.size) {
+    case LocatedSize::Byte:  D.mode = *(uint8_t *)lv.pointer; break;
+    case LocatedSize::Word:  D.control = *(uint16_t *)lv.pointer; break;
+    default:                 D.d[o] = *(uint32_t *)lv.pointer; break;
+    }
+}
+
 static void io_in(void)
 {
     for (uint32_t i = 0; i < locatedVarsCount; ++i) {
         const LocatedVar &lv = locatedVars[i];
         if (!lv_ok[i] || lv.area != LocatedArea::Input) continue;
+        if (is_drive(lv)) { drive_in(lv); continue; }
         const uint8_t *di = in.di;
         const int16_t *ai = in.ai;
         unsigned k = lv.byte_index;
@@ -233,6 +278,7 @@ static void io_out(void)
     for (uint32_t i = 0; i < locatedVarsCount; ++i) {
         const LocatedVar &lv = locatedVars[i];
         if (!lv_ok[i] || lv.area != LocatedArea::Output) continue;
+        if (is_drive(lv)) { drive_out(lv); continue; }
         uint8_t *dq = is_local(lv) ? &loc_dq[lv.byte_index - LOCAL_IO_BASE]
                     : lv.size != LocatedSize::Word ? &out.dq[lv.byte_index] : nullptr;
         if (lv.size == LocatedSize::Bit) {
@@ -266,7 +312,9 @@ static void run_tasks(void)
 static void tick(int64_t dt_ns)
 {
     io_image_get_inputs(&in);
+    if (state != ST_RUN || !stdio_usb_connected()) keys = 0;
     if (state == ST_RUN) {
+        in.di[IMG_KEYS_BYTE] = keys;
         uint32_t t0 = time_us_32();
         __CURRENT_TIME_NS += dt_ns;              // IEC time only runs in RUN
         in.di[IMG_CLOCK_BYTE] = clock_byte(__CURRENT_TIME_NS);
@@ -288,6 +336,17 @@ static void tick(int64_t dt_ns)
 
 // ---------------------------------------------------------------- console
 
+static long value_of(const LocatedVar &lv)
+{
+    switch (lv.size) {
+    case LocatedSize::Bit:   return *(bool *)lv.pointer;
+    case LocatedSize::Byte:  return *(uint8_t *)lv.pointer;
+    case LocatedSize::Word:  return *(int16_t *)lv.pointer;
+    case LocatedSize::DWord: return *(int32_t *)lv.pointer;
+    default:                 return 0;
+    }
+}
+
 static void print_values(void)
 {
     char line[104];
@@ -296,10 +355,7 @@ static void print_values(void)
         const LocatedVar &lv = locatedVars[i];
         char b[16];
         if (!lv.pointer) continue;
-        int v = lv.size == LocatedSize::Bit ? *(bool *)lv.pointer
-              : lv.size == LocatedSize::Byte ? *(uint8_t *)lv.pointer
-              : lv.size == LocatedSize::Word ? *(int16_t *)lv.pointer : 0;
-        n += snprintf(line + n, sizeof line - n, " %s=%d%s", fmt_addr(lv, b, sizeof b), v,
+        n += snprintf(line + n, sizeof line - n, " %s=%ld%s", fmt_addr(lv, b, sizeof b), value_of(lv),
                       lv_ok[i] ? "" : "(!)");
         if (n > 80) { log_msg("%s", line); n = 0; }
     }
@@ -327,9 +383,18 @@ static void print_status(void)
                 (unsigned long)io_status.restarts, (unsigned long)io_status.stale);
     else
         log_msg("board " PLC_BOARD_NAME ": local GPIO only, no EtherCAT");
+    if (PLC_ETHERCAT)
+        log_msg("timing: longest cycle at %lu, longest interval %lu us at %lu, %lu late, DC error %ld ns (%ld..%ld)",
+                (unsigned long)io_status.max_cycle_at, (unsigned long)io_status.late_us,
+                (unsigned long)io_status.late_at, (unsigned long)io_status.late_n,
+                (long)io_status.dc_err, (long)io_status.dc_min, (long)io_status.dc_max);
     if (L) {
-        log_msg("on the bus: %d modules, %u DI bytes, %u DO bytes, %u AI, %u AO", L->n_modules,
-                L->di_bytes, L->do_bytes, L->ai_words, L->ao_words);
+        log_msg("on the bus: %d modules, %u DI bytes, %u DO bytes, %u AI, %u AO, %d drives",
+                L->n_modules, L->di_bytes, L->do_bytes, L->ai_words, L->ao_words, L->n_drives);
+        for (int d = 0; d < L->n_drives; ++d)
+            log_msg(" drive %d %s: SW 0x%04X CW 0x%04X mode %u error 0x%04X pos %ld", d,
+                    in.drv[d].online ? "online" : "OFFLINE", in.drv[d].status, out.drv[d].control,
+                    in.drv[d].mode, in.drv[d].error, (long)in.drv[d].d[0]);
         for (int i = 0; i < L->n_modules; ++i)
             log_msg(" io %d %-10s DI@%%IX%u DO@%%QX%u AI@%%IW%u AO@%%QW%u (%u/%u/%u/%u channels)%s", i,
                     L->mod[i].name, L->mod[i].di_byte, L->mod[i].do_byte, L->mod[i].ai_word,
@@ -349,7 +414,8 @@ static void print_status(void)
 static void help(void)
 {
     log_msg("commands: r = RUN, s = STOP, i = status, v = values, m = monitor on/off,");
-    log_msg("          u = to BOOTSEL (upload), x = restart, h = help");
+    log_msg("          u = to BOOTSEL (upload), x = restart, h = help,");
+    log_msg("          0..7 = switch %%IX94.0..94.7 on/off");
 }
 
 static void try_run(void)
@@ -413,6 +479,11 @@ static void console(void)
         log_msg("restarting..."); log_flush(50000); sleep_ms(100);
         watchdog_reboot(0, 0, 0);
         for (;;) {}
+    case '0': case '1': case '2': case '3': case '4': case '5': case '6': case '7':
+        if (state != ST_RUN) { log_msg("only in RUN"); break; }
+        keys ^= (uint8_t)(1u << (c - '0'));
+        log_msg("%%IX94.%c = %d", c, (keys >> (c - '0')) & 1);
+        break;
     case '\r': case '\n': break;
     default: help(); break;
     }
@@ -421,7 +492,7 @@ static void console(void)
 // Every 200 ms: changed variables on 1 line.
 static void monitor_poll(void)
 {
-    static int16_t prev[locatedVarsCount + 1];
+    static long prev[locatedVarsCount + 1];
     static uint32_t t;
     if (!monitor || time_us_32() - t < 200000) return;
     t = time_us_32();
@@ -429,17 +500,15 @@ static void monitor_poll(void)
     int n = 0;
     for (uint32_t i = 0; i < locatedVarsCount; ++i) {
         const LocatedVar &lv = locatedVars[i];
-        if (!lv.pointer || (lv.size != LocatedSize::Bit && lv.size != LocatedSize::Byte &&
-                            lv.size != LocatedSize::Word)) continue;
+        if (!lv.pointer) continue;
         // clock bits: they change all the time and would hide the rest
         if (lv.area == LocatedArea::Input && lv.size == LocatedSize::Bit &&
             lv.byte_index == IMG_CLOCK_BYTE) continue;
-        int16_t v = lv.size == LocatedSize::Bit ? *(bool *)lv.pointer
-                  : lv.size == LocatedSize::Byte ? *(uint8_t *)lv.pointer : *(int16_t *)lv.pointer;
+        long v = value_of(lv);
         if (v == prev[i]) continue;
         prev[i] = v;
         char b[16];
-        n += snprintf(line + n, sizeof line - n, " %s=%d", fmt_addr(lv, b, sizeof b), v);
+        n += snprintf(line + n, sizeof line - n, " %s=%ld", fmt_addr(lv, b, sizeof b), v);
         if (n > 80) { log_msg("%s", line); n = 0; }
     }
     if (n) log_msg("%s", line);
@@ -477,6 +546,17 @@ static void setup_tasks(void)
     if (tick_us < PLC_TICK_MIN_US) tick_us = PLC_TICK_MIN_US;
     io_image_set_tick(tick_us);
     local_io_set_timeout(PLC_STALE_TICKS * tick_us + ECAT_CYCLE_US);
+}
+
+// Core 1, before the bus starts: does the program use the drives as I/O (drive.h)?
+extern "C" int plc_uses_drive_io(void)
+{
+    for (uint32_t i = 0; i < locatedVarsCount; ++i) {
+        const LocatedVar &lv = locatedVars[i];
+        if (lv.area != LocatedArea::Memory && lv.byte_index >= IMG_DRV_BASE &&
+            lv.byte_index < IMG_DRV_BASE + IMG_DRV_STEP * IMG_DRIVES) return 1;
+    }
+    return 0;
 }
 
 extern "C" void plc_main(void)

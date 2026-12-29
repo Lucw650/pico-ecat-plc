@@ -22,6 +22,7 @@
 #include "local_io.h"
 #include "plc_axis.h"
 #include "plc_sdo.h"
+#include "drive.h"
 #include "plc_config.h"
 
 /* Ethernet chip of the board */
@@ -46,6 +47,7 @@
 #endif
 
 void plc_main(void);                 /* plc_runtime.cpp, does not return */
+int  plc_uses_drive_io(void);        /* program has addresses %..300 - 339 */
 
 static ecat_hal_t    hal;
 static ecat_master_t m;
@@ -62,6 +64,7 @@ static int          layout_ok;       /* cur matches: image valid */
 /* CiA402 drives, in cable order */
 static ecat_cia402_t axis[ECAT_AXES_MAX];
 static int           n_axes;
+static int           drive_io;       /* 1 = drives as I/O (drive.c), 0 = guard */
 static int           no_drives;      /* DC failed: start without the drives */
 
 /* ---------------- startup ---------------- */
@@ -139,7 +142,7 @@ static void log_ignored(void)
     int i;
     for (i = 0; i < m.slave_count; i++) {
         const ecat_slave_t *s = &m.slave[i];
-        if (is_io_slave(i) || (is_axis_slave(i) && !s->skip_err)) continue;
+        if (is_io_slave(i) || ((is_axis_slave(i) || drives_is_slave(i)) && !s->skip_err)) continue;
         if (s->skip_err)
             log_msg("slave %d unknown: ignored, no addresses (left in PREOP: %s, AL code 0x%04X)",
                     i, ecat_strerror(s->skip_err), s->al_code);
@@ -171,9 +174,17 @@ static int ecat_setup(void)
         log_msg("I/O modules: %s", ecat_strerror(r));
         return r;
     }
-    for (i = 0; i < n; i++)                  /* unknown slaves may not block the bus */
+    /* unknown slaves may not block the bus */
+    for (i = 0; i < n; i++)
         m.slave[i].optional = (uint8_t)!is_io_slave(i);
-    setup_drives();
+    /* The program decides who controls the drives, never both: drive.c when it uses
+     * the addresses %..300, otherwise the guard (ETC_AxisDS402). */
+    drive_io = plc_uses_drive_io();
+    if (drive_io) {
+        n_axes = 0;
+        drives_config(&m);
+    } else
+        setup_drives();
     if ((r = ecat_config_map(&m)) < 0) {
         log_msg("config_map: %s", ecat_strerror(r));
         return r;
@@ -186,7 +197,7 @@ static int ecat_setup(void)
             plc_axis_start(i, &axis[i]);
     }
     if ((r = ecat_start_op(&m, ECAT_CYCLE_US)) < 0) {
-        if (r == ECAT_ERR_DC)
+        if (r == ECAT_ERR_DC && !drive_io)
             no_drives = 1;             /* no DC lock: next attempt with the I/O only */
         /* A slave that refuses OP (e.g. a drive that expects DC) does not
          * block the I/O: only give up if an I/O module is not in OP. */
@@ -203,6 +214,7 @@ static int ecat_setup(void)
             return r;
         log_msg("  all I/O modules in OP: continuing without the other slave(s)");
     }
+    drives_start();
     log_msg("OP, image %u bytes, WKC %d, cycle %lu us", m.iomap_size, m.expected_wkc,
             (unsigned long)m.cycle_us);
     return 0;
@@ -219,6 +231,7 @@ static const char *build_layout(img_layout_t *L)
 
     memset(L, 0, sizeof *L);
     L->n_modules = ecat_io_count();
+    L->n_drives  = drives_count();
     for (i = 0; i < L->n_modules; i++) {
         img_module_t *M = &L->mod[i];
         int s = ecat_io_slave(i);
@@ -271,6 +284,10 @@ static void log_layout(const img_layout_t *L)
         if (M->nao) snprintf(o, sizeof o, " %%QW%u..%%QW%u", M->ao_word, M->ao_word + M->nao - 1);
         log_msg(" io %d slave %u %-10s%s%s%s%s", i, M->slave, M->name, d, q, a, o);
     }
+    for (i = 0; i < L->n_drives; i++)
+        log_msg(" drive %d: %%IW%d %%ID%d.. / %%QW%d %%QD%d..", i, IMG_DRV_BASE + IMG_DRV_STEP * i,
+                IMG_DRV_BASE + IMG_DRV_STEP * i, IMG_DRV_BASE + IMG_DRV_STEP * i,
+                IMG_DRV_BASE + IMG_DRV_STEP * i);
     log_msg("Table for PLC_EXPECTED_MODULES (plc_config.h):");
     for (i = 0; i < L->n_modules; i++)
         log_msg("    { 0x%08lX, 0x%08lX },  \\", (unsigned long)L->mod[i].vendor,
@@ -301,6 +318,11 @@ static const char *check_layout(const img_layout_t *L)
         if (L->n_modules != first.n_modules) {
             snprintf(err, sizeof err, "%d I/O modules, there were %d at the start",
                      L->n_modules, first.n_modules);
+            return err;
+        }
+        if (L->n_drives != first.n_drives) {
+            snprintf(err, sizeof err, "%d drives, there were %d at the start",
+                     L->n_drives, first.n_drives);
             return err;
         }
         for (i = 0; i < L->n_modules; i++) {
@@ -347,6 +369,7 @@ static void read_inputs(img_in_t *in)
     }
     if (all_ok)
         in->di[IMG_STAT_BYTE] = 1;
+    drives_read(in);
 }
 
 static void write_outputs(const img_out_t *out)
@@ -428,7 +451,7 @@ static void ecat_run(void)
 {
     static img_in_t  in;
     static img_out_t out;
-    uint32_t bad_t = 0, t_log = time_us_32(), t_start = t_log, t_pos = t_log;
+    uint32_t bad_t = 0, t_log = time_us_32(), t_start = t_log, t_pos = t_log, t_prev = t_log;
     uint8_t ok_prev[IMG_MOD_MAX];
     int i, settled = 0;
 
@@ -452,6 +475,7 @@ static void ecat_run(void)
         if (!plc_run)
             memset(&out, 0, sizeof out);
         run_drives(plc_run, log_pos);
+        drives_write(&out, plc_run);
         if (layout_ok) {
             write_outputs(&out);
             plc_sdo_step(&m);          /* SDO write of the program, if any */
@@ -459,8 +483,22 @@ static void ecat_run(void)
 
         io_status.cycles++;
         io_status.cycle_us = time_us_32() - t0;
-        if (io_status.cycle_us > io_status.max_cycle_us)
+        if (io_status.cycle_us > io_status.max_cycle_us) {
             io_status.max_cycle_us = io_status.cycle_us;
+            io_status.max_cycle_at = io_status.cycles;
+        }
+        if (t0 - t_prev > io_status.late_us) {
+            io_status.late_us = t0 - t_prev;
+            io_status.late_at = io_status.cycles;
+        }
+        if (t0 - t_prev > m.cycle_us + m.cycle_us / 4)
+            io_status.late_n++;
+        t_prev = t0;
+        if (m.dc_active && settled) {
+            io_status.dc_err = m.dc_err_ns;
+            if (m.dc_err_ns < io_status.dc_min) io_status.dc_min = m.dc_err_ns;
+            if (m.dc_err_ns > io_status.dc_max) io_status.dc_max = m.dc_err_ns;
+        }
 
         /* Report modules that drop out or come back. Not during the first
          * ECAT_SETTLE_US after OP: ecat_io_ok still toggles then (slaves only

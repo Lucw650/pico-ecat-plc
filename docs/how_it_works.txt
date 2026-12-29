@@ -36,7 +36,7 @@ the W55RP20 with the usual addresses:
   %QW        analog output, INT   (EtherCAT only, unit of the module)
 
 Limits:
-  - Inputs and outputs only.
+  - Inputs, outputs and CiA 402 drives (firmware/drive.h, projects/README.md).
   - Runs on the W55RP20 and on the Raspberry Pi Pico 2 W (RP2350) with an
     external W5500: EtherCAT and GPIO.
   - Built for the WIZnet W6300-EVB-Pico2 (RP2350 + W6300 over QSPI): EtherCAT
@@ -88,6 +88,8 @@ code by itself.
 
   - EtherCAT cycle: ECAT_CYCLE_US = 2000, free-running, without DC. With a CiA402
     drive on the bus: ECAT_DRIVE_CYCLE_NS = 4 ms, with DC, for all slaves.
+  - The boards with EtherCAT run from RAM (PLC_RUN_FROM_RAM): from flash the frames
+    left up to 0.4 ms late, from RAM 20 us.
   - The outputs are written to the modules every cycle.
   - The shared image is protected with a hardware spinlock, held only during
     a memcpy, so core 1 never waits long.
@@ -144,9 +146,11 @@ Couplers (EK1100) do not count. The firmware prints the real table at startup.
   %IX90.0          1 = bus in OP, setup matches and all modules OK
   %IX91.0 - 92.7   ecat_io_ok of module 0 - 15
   %IB93            clock byte; bits Clock_10Hz .. Clock_0_5Hz, see projects/README.md
+  %IB94            switches from the USB console (keys 0..7)
   %IW90 - %IW179   fault bits of the analog inputs (ECAT_IO_AI_FAULTS):
                    %IW90 + n belongs to %IWn; -32768 = no communication
   200 - 203        GPIO of the board (203: RP2040 only), see projects/README.md
+  300 - 339        CiA 402 drives, 10 per drive, see firmware/drive.h
 
 If a module is added at the front, all addresses behind it shift. Protection:
   - PLC_EXPECTED_MODULES in plc_config.h: table with vendor and product of the
@@ -170,7 +174,9 @@ and position go to the log. How the program uses them: see 13.
 With a drive the whole bus runs at 4 ms with DC (ECAT_DRIVE_CYCLE_NS) instead of
 2 ms. A drive that is missing or refuses does not block the I/O modules. When a
 drive comes back after a loss of power, the bus restarts: outputs are 0 meanwhile.
-In simulation only (lib/ethercat/tests/sim_cia402_test.c), not yet on hardware.
+This is for programs with ETC_AxisDS402; in simulation only
+(lib/ethercat/tests/sim_cia402_test.c), not yet on hardware. A program that uses the
+addresses %..300 - 339 gets the drives as I/O instead: see 13.
 
 
 7. START, STOP AND FAULTS
@@ -225,6 +231,10 @@ Note:
     pull-up), %IW200, clock byte, refusal of EtherCAT addresses, flashing over USB,
     LED %QX203.1 at 10 Hz (projects/led).
     Not tested: the guard on the outputs when core 0 hangs.
+  - On the W55RP20 with an AS715N (29-12-2026): MC_Power, MC_MoveAbsolute,
+    MC_MoveRelative, MC_MoveVelocity, MC_Halt, MC_Stop, MC_Reset, MC_Home (method
+    35); shuttle; 0 bad cycles in 16000. Not tested: more than 1 drive, whether the
+    home position survives switching the drive off.
   - Pico 2 W with an external W5500: only built, not yet run on hardware.
   - On the PC, with an early prototype: inputs, outputs, TON, LIMIT and two
     tasks with different intervals.
@@ -257,7 +267,7 @@ outputs when a cable is disconnected.
   - The network port is used entirely for EtherCAT. Ethernet to an HMI requires a
     second network chip.
   - No retain (persistent variables).
-  - No %M, and no 32-bit or 64-bit addresses (%ID, %QD, ...).
+  - No %M and no 64-bit addresses; 32 bits (%ID, %QD) only for the drives.
   - RUN/STOP only over USB, not with an input or a button.
 
 
@@ -300,6 +310,17 @@ Differences with CODESYS:
 
 13. DRIVES WITH THE MC_ BLOCKS
 ==============================
+There are two ways; the program decides which one the firmware uses, for all drives:
+  a. Drives as I/O, %IW300, %QD300, ... (firmware/drive.c, projects/cia402_test and
+     cia402_fb). Used when the program has an address from 300 to 339. Also
+     MC_MoveVelocity. No guard: the program itself must stop and lock the axis. The
+     firmware writes gear, quick stop, windows and homing method (PLC_DRIVE_* in
+     plc_config.h) to the drive. Only a quick stop at PLC STOP or a silent program.
+     Tested on hardware. See projects/README.md.
+  b. ETC_AxisDS402 with the guard on core 1: the rest of this chapter. The settings of
+     the drive are left alone. Simulation only.
+Never use ETC_AxisDS402 in a program with addresses of a.
+
 The MC_ blocks come with STruC++ (library plcopen-softmotion, on top of OpenSML,
 GPL-3.0). lib/st/etc_axis.st connects them to a drive on the bus; copy it into the
 project folder. Example: projects/MC_AB.

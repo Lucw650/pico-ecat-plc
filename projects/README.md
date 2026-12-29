@@ -94,6 +94,40 @@ with a message for each address. The clock byte `%IB93` works; `%IX90.0` is alwa
 
 The board connected over USB is not checked: flash the W55RP20 with the W55RP20 firmware.
 
+## CiA 402 drives (%IW300, %QW300, %ID300)
+
+On the boards with EtherCAT a CiA 402 servo drive on the bus is available as I/O; drive
+`d` (0 to 3, in cable order) starts at `300 + 10 * d`. The addresses are in
+`firmware/drive.h`. The state machine and the motion are in the ST program, with
+the blocks of the library plcopen-softmotion that comes with STruC++ (`MC_Power`,
+`MC_MoveAbsolute`, ...); nothing has to be imported.
+
+| project | shows |
+|---|---|
+| `cia402_test/` | shuttle between `POS_A` and `POS_B`. **The motor starts by itself**, no inputs needed; the position at the start becomes 0; `s` = stop, `x` = start again |
+| `cia402_fb/`   | `MC_MoveAbsolute`, `MC_MoveVelocity`, `MC_Halt`, `MC_Home`, `MC_ReadStatus` |
+
+Tested on a STEPPERONLINE AS715N (29-12-2026). The header of
+`cia402_fb/main.st` lists what to look out for with these blocks.
+
+- A program that uses these addresses controls the drives directly, without the guard of
+  `ETC_AxisDS402` (`MC_AB/`). Use one of the two in a program, see
+  `docs/how_it_works.txt`, 13.
+- With a drive the bus runs with DC on 4 ms (`ECAT_DRIVE_CYCLE_NS`).
+- At every start the firmware sets the gear 0x6091 to 131072:2000 (`PLC_DRIVE_GEAR_*` in
+  `plc_config.h`): 100 drive units = 1 mm at 20 mm/rev, with the quick stop and windows
+  that go with it. A drive that does not accept this is refused.
+- `MC_Home` makes the present position 0 without motion (`PLC_DRIVE_HOME_METHOD` = 35).
+  The firmware sets the home offset 0x607C of the drive to 0 for this.
+- AS715N: C13.06 (sync error threshold) must be 3000 ns. At 48 ns it gave Er C1.0.
+- PLC in STOP or core 0 silent: the drive gets a quick stop. This is no safety
+  function: use the STO or emergency stop of the drive.
+
+## Switches in the USB console (%IX94)
+
+The keys `0` to `7` in the serial monitor switch `%IX94.0` to `%IX94.7` on and off, to
+test without wired inputs. All off in STOP and when the monitor disconnects.
+
 ## Local GPIO (%IX200, %QX200, %IW200)
 
 The address in the ST code determines what a pin does; there is nothing to set

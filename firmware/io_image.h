@@ -17,6 +17,9 @@
  *                    in ST: VAR_GLOBAL CLOCK AT %IB93 : BYTE in the
  *                    CONFIGURATION, VAR_EXTERNAL CLOCK : BYTE where it is used
  *
+ *   %IX94.0..94.7    switches operated from the USB console: key 0..7 toggles one.
+ *                    All off in STOP and when the serial monitor disconnects.
+ *
  * %IX/%QX/%IW 200 and up: GPIO pins of the board itself, not in this image
  * (local_io.h).
  *
@@ -34,25 +37,45 @@ extern "C" {
 #endif
 
 #define IMG_BUS_MAX     90          /* bytes / words for the modules            */
-#define IMG_DI_BYTES    94          /* + %IX90.0, %IX91.x, %IX92.x, %IB93      */
+#define IMG_DI_BYTES    95          /* + %IX90.0, %IX91.x, %IX92.x, %IB93, %IB94 */
 #define IMG_DO_BYTES    IMG_BUS_MAX
 #define IMG_AI_WORDS    (IMG_BUS_MAX + IMG_BUS_MAX) /* + %IW90.. fault bits     */
 #define IMG_AO_WORDS    IMG_BUS_MAX
 #define IMG_STAT_BYTE   90          /* %IX90.0                                 */
 #define IMG_MODOK_BYTE  91          /* %IX91.0 = module 0                      */
 #define IMG_CLOCK_BYTE  93          /* %IB93 clock byte (set by core 0)        */
+#define IMG_KEYS_BYTE   94          /* %IX94.0..7: keys 0..7 in the USB console */
 #define IMG_AI_FAULT    90          /* %IW90 = fault bits of AI 0              */
 #define IMG_AI_NOCOMM   ((int16_t)0x8000)
 #define IMG_MOD_MAX     16          /* = ECAT_IO_MAX                           */
+#define IMG_DRV_BASE    300         /* CiA 402 drives: %..300 + 10 * d, drive.h */
+#define IMG_DRV_STEP    10
+#define IMG_DRIVES      4
+#define IMG_DRV_ID      3           /* %ID per drive                           */
+#define IMG_DRV_QD      5           /* %QD per drive                           */
+
+typedef struct {
+    uint16_t status, error;         /* %IW b, b+1                              */
+    uint8_t  mode, online;          /* %IB b, %IX b+1.0                        */
+    uint32_t d[IMG_DRV_ID];         /* %ID b..: position, velocity, inputs     */
+} img_drive_in_t;
+
+typedef struct {
+    uint16_t control;               /* %QW b                                   */
+    uint8_t  mode;                  /* %QB b                                   */
+    uint32_t d[IMG_DRV_QD];         /* %QD b..: position, velocity, acc, dec, target velocity */
+} img_drive_out_t;
 
 typedef struct {
     uint8_t di[IMG_DI_BYTES];
     int16_t ai[IMG_AI_WORDS];
+    img_drive_in_t drv[IMG_DRIVES];
 } img_in_t;
 
 typedef struct {
     uint8_t dq[IMG_DO_BYTES];
     int16_t aq[IMG_AO_WORDS];
+    img_drive_out_t drv[IMG_DRIVES];
 } img_out_t;
 
 typedef struct {
@@ -65,6 +88,7 @@ typedef struct {
 
 typedef struct {
     int          n_modules;
+    int          n_drives;
     img_module_t mod[IMG_MOD_MAX];
     uint8_t      di_bytes, do_bytes, ai_words, ao_words;
     uint8_t      di_mask[IMG_BUS_MAX], do_mask[IMG_BUS_MAX]; /* existing bits   */
@@ -80,6 +104,10 @@ typedef struct {
     volatile int      bus_state;
     volatile uint32_t cycles, wkc_err, restarts;
     volatile uint32_t cycle_us, max_cycle_us;   /* measured duration of 1 cycle */
+    volatile uint32_t max_cycle_at;             /* number of the longest cycle  */
+    volatile uint32_t late_us, late_at, late_n; /* longest interval between 2 cycles, cycle
+                                                   number, times > 1.25 x the cycle time */
+    volatile int32_t  dc_err, dc_min, dc_max;   /* DC phase error (ns), after ECAT_SETTLE_US */
     volatile uint32_t stale;                    /* times core 0 was too late    */
     char              bus_error[96];
 } img_status_t;

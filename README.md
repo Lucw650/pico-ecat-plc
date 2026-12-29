@@ -7,7 +7,7 @@ the usual addresses: `%IX`, `%QX`, `%IW` and `%QW`.
 - EtherCAT master with digital and analog I/O modules (list below)
 - GPIO pins of the board as local I/O, also without EtherCAT
 - SDO writes from the program, with the interface of the CODESYS `ETC_CO_SdoWrite` blocks
-- CiA402 drives with the `MC_` blocks of STruC++ (simulation only so far)
+- CiA402 drives with the `MC_` blocks of STruC++
 - Compile, build and flash from VS Code or from Git Bash
 
 The ST compiler is [STruC++](https://github.com/Autonomy-Logic/STruCpp) of Autonomy Logic.
@@ -28,7 +28,8 @@ This is an independent project, not part of OpenPLC.
 | WIZnet W6300-EVB-Pico2 | EtherCAT + GPIO | built only |
 | Raspberry Pi Pico (RP2040) | GPIO | built only |
 
-SDO writes and drives: simulation only, not yet on hardware.
+Drives as I/O (`%IW300`, ...): on hardware, 1 AS715N on the W55RP20. SDO writes and drives
+through `ETC_AxisDS402`: simulation only, not yet on hardware.
 
 ## Quick start
 
@@ -67,6 +68,7 @@ lib/st/etc_axis.st           ST block ETC_AxisDS402: CiA402 drive for the MC_ bl
 firmware/                    pico-sdk/VS Code project (target pico_ecat_plc)
   main.c                     startup; core 1: EtherCAT loop, image <-> modules
   main_gpio.c                the same for the boards without EtherCAT
+  drive.c/h                  CiA 402 drives as I/O (%IW300, %QW300, %ID300, ...)
   io_image.c/h               shared image core 0 <-> core 1 (spinlock), log
   local_io.c/h               GPIO pins of the board as I/O (%IX200, %QX200, %IW200)
   plc_runtime.cpp            core 0: scan, tasks, locatedVars, USB console
@@ -164,8 +166,7 @@ Recognised by vendor and type number ([`lib/ethercat/src/ecat_io.c`](lib/etherca
 - Limits: 16 slaves on the bus (couplers count), 32 DI and 32 DO per module, 16-bit
   analog channels only.
 - CiA402 drives (StepperOnline AS715N): with the MC_ blocks of STruC++, see
-  [`docs/how_it_works.txt`](docs/how_it_works.txt), 13. Simulation only, not yet on hardware. The bus
-  then runs at 4 ms.
+  [`docs/how_it_works.txt`](docs/how_it_works.txt), 13. The bus then runs at 4 ms.
 - Not supported: EL5xxx (encoder), EL6xxx (communication), EL7xxx (motor) and
   analog I/O of other makes. They get no addresses; see "Unknown slaves" in
   [`docs/how_it_works.txt`](docs/how_it_works.txt).
@@ -182,6 +183,7 @@ At startup: the slaves, the modules with their addresses (%IX/%QX/%IW/%QW) and
 i  status: PLC, tasks, bus, modules, all variables with their address
 v  values of the variables          m  monitor: changes every 200 ms
 r  RUN     s  STOP (outputs 0)      u  to BOOTSEL       x  restart
+0..7  switches %IX94.0..94.7 on/off
 ```
 
 With [`projects/test/main.st`](projects/test/main.st) (see the table in [`projects/README.md`](projects/README.md)): switch on `m` and
