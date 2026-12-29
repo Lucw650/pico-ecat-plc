@@ -13,8 +13,11 @@ extern "C" {
 
 /* Once, before core 1 starts. */
 void plc_axis_init(void);
-/* After ecat_cia402_start, at every start of the bus: the axis is locked. */
-void plc_axis_start(int i, const ecat_cia402_t *ax);
+/* After ecat_cia402_start, at every start of the bus: the axis is locked.
+ * alias: Alias ID of the drive, 0 = none (then only iAxis finds it). */
+void plc_axis_start(int i, const ecat_cia402_t *ax, uint16_t alias);
+/* The bus is in OP: from now on report a uiAlias that does not exist. */
+void plc_axis_ready(void);
 /* Every cycle after ecat_pd_exchange. run = 0: PLC not in RUN or silent. */
 void plc_axis_step(int i, ecat_cia402_t *ax, int run);
 /* The bus stops or the axis is not there: the program sees it as offline. */

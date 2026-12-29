@@ -28,8 +28,9 @@ This is an independent project, not part of OpenPLC.
 | WIZnet W6300-EVB-Pico2 | EtherCAT + GPIO | built only |
 | Raspberry Pi Pico (RP2040) | GPIO | built only |
 
-Drives as I/O (`%IW300`, ...): on hardware, 1 AS715N on the W55RP20. SDO writes and drives
-through `ETC_AxisDS402`: simulation only, not yet on hardware.
+Drives as I/O (`%IW300`, ...): on hardware, 1 AS715N on the W55RP20. Drives through
+`ETC_AxisDS402`, found by Alias ID, and SDO writes: on hardware with the same drive, normal
+operation only. Faults, stops while moving and more than 1 drive: simulation only.
 
 ## Quick start
 

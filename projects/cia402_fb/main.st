@@ -1,6 +1,6 @@
 (* Test of more CiA 402 function blocks (library plcopen-softmotion of STruC++) on
    drive 0: MC_MoveAbsolute, MC_MoveVelocity, MC_Halt, MC_Home, MC_ReadStatus and
-   MC_ReadActualPosition. Shuttle, MC_MoveRelative, MC_Stop: projects/cia402_test.
+   MC_ReadActualPosition. Shuttle with ETC_AxisDS402: projects/cia402_test.
 
    Keys in the USB console (each press toggles, all off on disconnect):
      0  drive on; the position at that moment is ORIGIN

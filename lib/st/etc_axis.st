@@ -5,12 +5,18 @@
    Call ETC_AxisDS402 once per scan for every drive, BEFORE the MC_ blocks, and
    the MC_ blocks always in this order (they share the controlword):
 
-     drive(Axis := ax, iAxis := 0);
+     drive(Axis := ax, uiAlias := 1);     or  drive(Axis := ax, iAxis := 0);
      power(Axis := ax, Enable := ...);
      reset(Axis := ax, Execute := ...);
      stop (Axis := ax, Execute := ...);
      move (Axis := ax, Execute := ...);
      home (Axis := ax, Execute := ...);
+
+   Which drive: uiAlias = the Alias ID set on the drive (1..255, AS715N: C13.01), so
+   the place in the cable does not matter. Every drive its own. Not found, or two
+   drives with the same one: the axis stays offline, never another drive instead.
+   uiAlias = 0 (default): iAxis = place among the drives on the bus. That number
+   shifts when a drive in front is added, removed or fails.
 
    Positions, velocities and accelerations are in user units of the drive.
 
@@ -60,6 +66,7 @@ FUNCTION_BLOCK ETC_AxisDS402
   END_VAR
   VAR_INPUT
     iAxis               : INT;             (* 0 = first drive on the bus, see the log *)
+    uiAlias             : UINT := 0;       (* Alias ID of the drive; 0 = use iAxis *)
     fStandstillVelocity : LREAL := 100.0;  (* up to this velocity = standstill [u/s] *)
   END_VAR
   VAR_OUTPUT
@@ -68,6 +75,7 @@ FUNCTION_BLOCK ETC_AxisDS402
     xLocked         : BOOL;    (* off by the guard: make Enable of MC_Power FALSE *)
     uiErrorCode     : UINT;    (* 603F *)
     udiDigitalInput : UDINT;   (* 60FD: bit 0 neg. limit, 1 pos. limit, 2 home *)
+    uiDevice        : UINT;    (* for uiDevice of the SDO blocks; 0 = no such drive *)
   END_VAR
   VAR
     bridge        : SM_Drive_GenericDS402;
@@ -102,24 +110,27 @@ FUNCTION_BLOCK ETC_AxisDS402
   END_IF;
 
   {external
-    uint16_t etc_axis_exchange(int16_t axis, uint16_t cw, int8_t mode, int32_t target,
-                               uint32_t vel, uint32_t acc, uint32_t dec, int32_t min, int32_t max,
+    uint16_t etc_axis_exchange(int16_t axis, uint16_t alias, uint16_t cw, int8_t mode,
+                               int32_t target, uint32_t vel, uint32_t acc, uint32_t dec, int32_t min, int32_t max,
                                uint32_t standstill, int8_t *mode_act, int32_t *pos,
-                               int32_t *vel_act, uint16_t *error, uint32_t *din, uint8_t *flags);
+                               int32_t *vel_act, uint16_t *error, uint32_t *din, uint8_t *flags,
+                               uint16_t *device);
     int8_t mode_act = SIMODEACT;
     int32_t pos = DIPOS, vel_act = DIVEL;
     uint16_t error = UIERRORCODE;
     uint32_t din = UDIDIGITALINPUT;
     uint8_t flags = 0;
-    UISTATUS = etc_axis_exchange(IAXIS, UICONTROL, SIMODE, DITARGET, UDIVEL, UDIACC, UDIDEC,
+    uint16_t device = 0;
+    UISTATUS = etc_axis_exchange(IAXIS, UIALIAS, UICONTROL, SIMODE, DITARGET, UDIVEL, UDIACC, UDIDEC,
                                  DIMIN, DIMAX, UDISTANDSTILL, &mode_act, &pos, &vel_act, &error,
-                                 &din, &flags);
+                                 &din, &flags, &device);
     SIMODEACT = mode_act;
     DIPOS = pos;
     DIVEL = vel_act;
     UIERRORCODE = error;
     UDIDIGITALINPUT = din;
     USIFLAGS = flags;
+    UIDEVICE = device;
   }
   xOnline  := usiFlags.0;
   xEnabled := usiFlags.1;

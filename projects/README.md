@@ -104,7 +104,6 @@ the blocks of the library plcopen-softmotion that comes with STruC++ (`MC_Power`
 
 | project | shows |
 |---|---|
-| `cia402_test/` | shuttle between `POS_A` and `POS_B`. **The motor starts by itself**, no inputs needed; the position at the start becomes 0; `s` = stop, `x` = start again |
 | `cia402_fb/`   | `MC_MoveAbsolute`, `MC_MoveVelocity`, `MC_Halt`, `MC_Home`, `MC_ReadStatus` |
 
 Tested on a STEPPERONLINE AS715N (29-12-2026). The header of
@@ -233,6 +232,7 @@ Tasks: `FAST` 10 ms (main), `SLOW` 10 ms (heartbeat).
 | project | what | block file |
 |---------|------|------------|
 | `SDO/`  | a button (GPIO3) writes one CoE object with `ETC_CO_SdoWrite` | `etc_co_sdo.st` |
+| `cia402_test/` | CiA402 drive through `ETC_AxisDS402`: shuttle between `POS_A` and `POS_B`. **The motor starts by itself**, no inputs needed; the position at the start becomes 0; `s` = stop, `x` = start again. The drive needs Alias ID 1 (AS715N: C13.01). Writes the settings of the drive itself (SDO). Tested on an AS715N | `etc_axis.st`, `etc_co_sdo.st` |
 | `MC_AB/` | CiA402 drive with the `MC_` blocks: home, then A to B and back. **The axis moves**: read `docs/how_it_works.txt`, 13 first | `etc_axis.st` |
 
 The block files come from `lib/st/`. To use them in your own project, copy the file

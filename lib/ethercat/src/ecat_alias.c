@@ -111,6 +111,22 @@ int ecat_find_alias(ecat_master_t *m, uint16_t alias)
     return ECAT_ERR_NOTFOUND;
 }
 
+int ecat_drive_alias(const ecat_master_t *m, int slave)
+{
+    int i, alias;
+
+    if (slave < 0 || slave >= m->slave_count)
+        return ECAT_ERR_PARAM;
+    /* range error: ecat_read_aliases stopped there, the rest was not read */
+    if (!m->aliases_read && m->alias_err_slave[0] >= 0 && m->alias_err_slave[1] < 0)
+        return ECAT_ERR_ALIAS_RANGE;
+    alias = m->slave[slave].alias;
+    for (i = 0; alias && i < m->slave_count; i++)
+        if (i != slave && is_drive(&m->slave[i]) && m->slave[i].alias == alias)
+            return ECAT_ERR_ALIAS_DUP;
+    return alias;
+}
+
 const char *ecat_alias_src_str(uint8_t src)
 {
     switch (src) {

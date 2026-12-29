@@ -50,6 +50,12 @@ int ecat_read_aliases(ecat_master_t *m);
  * itself first if that has not been done yet. */
 int ecat_find_alias(ecat_master_t *m, uint16_t alias);
 
+/* Alias of a CiA402 drive, for use after ecat_read_aliases (whatever that returned):
+ * 1..255, 0 = none set, ECAT_ERR_ALIAS_DUP = another drive has the same one,
+ * ECAT_ERR_ALIAS_RANGE = some drive has one > 255 (then no alias can be trusted).
+ * Unlike ecat_read_aliases an equal alias of an I/O module is no error here. */
+int ecat_drive_alias(const ecat_master_t *m, int slave);
+
 const char *ecat_alias_src_str(uint8_t src);
 
 #endif

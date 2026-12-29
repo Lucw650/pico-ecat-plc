@@ -21,6 +21,7 @@
 #include "io_image.h"
 #include "local_io.h"
 #include "plc_axis.h"
+#include "ecat_alias.h"
 #include "plc_sdo.h"
 #include "drive.h"
 #include "plc_config.h"
@@ -63,6 +64,7 @@ static int          layout_ok;       /* cur matches: image valid */
 
 /* CiA402 drives, in cable order */
 static ecat_cia402_t axis[ECAT_AXES_MAX];
+static uint16_t      axis_alias[ECAT_AXES_MAX];   /* Alias ID, 0 = none (usable) */
 static int           n_axes;
 static int           drive_io;       /* 1 = drives as I/O (drive.c), 0 = guard */
 static int           no_drives;      /* DC failed: start without the drives */
@@ -109,13 +111,14 @@ static void log_drive(int slave)
  * may not block the I/O. */
 static void setup_drives(void)
 {
-    int i, r;
+    int i, r, a;
 
     n_axes = 0;
     if (no_drives) {
         log_msg("starting without the drives");
         return;
     }
+    ecat_read_aliases(&m);             /* errors: per drive, from ecat_drive_alias */
     for (i = 0; i < m.slave_count; i++) {
         if (is_io_slave(i) || !ecat_is_cia402(&m, i))
             continue;
@@ -129,7 +132,11 @@ static void setup_drives(void)
                     ecat_strerror(r), (unsigned long)m.slave[i].sdo_abort);
             continue;
         }
-        log_msg("axis %d: slave %d, CiA402 drive", n_axes, i);
+        a = ecat_drive_alias(&m, i);
+        axis_alias[n_axes] = (uint16_t)(a > 0 ? a : 0);
+        log_msg("axis %d: slave %d, alias %d, CiA402 drive", n_axes, i, m.slave[i].alias);
+        if (a < 0)
+            log_msg("   alias not usable: %s", ecat_strerror(a));
         log_drive(i);
         n_axes++;
     }
@@ -190,11 +197,13 @@ static int ecat_setup(void)
         return r;
     }
     log_ignored();
+    for (i = 0; i < ECAT_AXES_MAX; i++)
+        plc_axis_down(i);              /* forget the drives of the last start */
     for (i = 0; i < n_axes; i++) {
         if ((r = ecat_cia402_start(&axis[i])) < 0)
             log_msg("axis %d: not available: %s", i, ecat_strerror(r));
         else
-            plc_axis_start(i, &axis[i]);
+            plc_axis_start(i, &axis[i], axis_alias[i]);
     }
     if ((r = ecat_start_op(&m, ECAT_CYCLE_US)) < 0) {
         if (r == ECAT_ERR_DC && !drive_io)
@@ -215,6 +224,7 @@ static int ecat_setup(void)
         log_msg("  all I/O modules in OP: continuing without the other slave(s)");
     }
     drives_start();
+    plc_axis_ready();
     log_msg("OP, image %u bytes, WKC %d, cycle %lu us", m.iomap_size, m.expected_wkc,
             (unsigned long)m.cycle_us);
     return 0;

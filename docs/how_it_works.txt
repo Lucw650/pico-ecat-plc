@@ -174,9 +174,9 @@ and position go to the log. How the program uses them: see 13.
 With a drive the whole bus runs at 4 ms with DC (ECAT_DRIVE_CYCLE_NS) instead of
 2 ms. A drive that is missing or refuses does not block the I/O modules. When a
 drive comes back after a loss of power, the bus restarts: outputs are 0 meanwhile.
-This is for programs with ETC_AxisDS402; in simulation only
-(lib/ethercat/tests/sim_cia402_test.c), not yet on hardware. A program that uses the
-addresses %..300 - 339 gets the drives as I/O instead: see 13.
+This is for programs with ETC_AxisDS402. On hardware: start-up with 1 AS715N; missing and
+refusing drives only in simulation (lib/ethercat/tests/sim_cia402_test.c). A program that
+uses the addresses %..300 - 339 gets the drives as I/O instead: see 13.
 
 
 7. START, STOP AND FAULTS
@@ -231,17 +231,22 @@ Note:
     pull-up), %IW200, clock byte, refusal of EtherCAT addresses, flashing over USB,
     LED %QX203.1 at 10 Hz (projects/led).
     Not tested: the guard on the outputs when core 0 hangs.
-  - On the W55RP20 with an AS715N (29-12-2026): MC_Power, MC_MoveAbsolute,
+  - On the W55RP20 with an AS715N as I/O, %IW300 (29-12-2026): MC_Power, MC_MoveAbsolute,
     MC_MoveRelative, MC_MoveVelocity, MC_Halt, MC_Stop, MC_Reset, MC_Home (method
     35); shuttle; 0 bad cycles in 16000. Not tested: more than 1 drive, whether the
     home position survives switching the drive off.
+  - On the W55RP20 with an AS715N through ETC_AxisDS402 (29-12-2026, projects/cia402_test,
+    behind 7 I/O modules and an EK1100): drive found by Alias ID 1, 7 SDO writes, MC_Power,
+    MC_Home (method 35), MC_MoveAbsolute; shuttle of 50 mm at 10 mm/s; 0 bad cycles in 4700.
+    At every start the drive reports 0x8700 for a moment; it clears before switching on.
+    Only in simulation: more than 1 drive, wrong or equal aliases, a fault, PLC STOP or
+    drive off while moving. Not tested: pulling the cable.
   - Pico 2 W with an external W5500: only built, not yet run on hardware.
   - On the PC, with an early prototype: inputs, outputs, TON, LIMIT and two
     tasks with different intervals.
   - In simulation (lib/ethercat/tests/sim_do16_test.c): 16-channel output
     terminals EL2809, EL2889, EL2872, EL2409, EL2489. Not yet on hardware.
-  - In simulation: SDO writes, from the ST block to the drive
-    (sim_sdo_job_test.c for the library part). Not yet on hardware.
+  - SDO writes also in simulation (sim_sdo_job_test.c for the library part).
   - Size with projects/test: about 71 KB code, 53 KB RAM.
 
 No recorded test yet: timing under load, larger programs (strings, OSCAT),
@@ -311,25 +316,35 @@ Differences with CODESYS:
 13. DRIVES WITH THE MC_ BLOCKS
 ==============================
 There are two ways; the program decides which one the firmware uses, for all drives:
-  a. Drives as I/O, %IW300, %QD300, ... (firmware/drive.c, projects/cia402_test and
-     cia402_fb). Used when the program has an address from 300 to 339. Also
-     MC_MoveVelocity. No guard: the program itself must stop and lock the axis. The
-     firmware writes gear, quick stop, windows and homing method (PLC_DRIVE_* in
-     plc_config.h) to the drive. Only a quick stop at PLC STOP or a silent program.
+  a. Drives as I/O, %IW300, %QD300, ... (firmware/drive.c, projects/cia402_fb).
+     Used when the program has an address from 300 to 339. Also MC_MoveVelocity.
+     No guard: the program itself must stop and lock the axis. The firmware
+     writes gear, quick stop, windows and homing method (PLC_DRIVE_* in plc_config.h) to
+     the drive. Only a quick stop at PLC STOP or a silent program.
      Tested on hardware. See projects/README.md.
   b. ETC_AxisDS402 with the guard on core 1: the rest of this chapter. The settings of
-     the drive are left alone. Simulation only.
+     the drive are left alone. Tested on hardware in normal operation, see 9.
 Never use ETC_AxisDS402 in a program with addresses of a.
 
 The MC_ blocks come with STruC++ (library plcopen-softmotion, on top of OpenSML,
 GPL-3.0). lib/st/etc_axis.st connects them to a drive on the bus; copy it into the
-project folder. Example: projects/MC_AB.
+project folder. Examples: projects/MC_AB and projects/cia402_test (shuttle that starts
+by itself; writes gear, quick stop, windows and homing method with SDO first).
 
   MC_ blocks -> AXIS_REF_SM3 -> ETC_AxisDS402 -> guard on core 1 -> PDO -> drive
 
-  drive(Axis := ax, iAxis := 0);          first, every scan
+  drive(Axis := ax, uiAlias := 1);        first, every scan
   power(Axis := ax, Enable := ...);       then the MC_ blocks, always in this order:
   reset(...); stop(...); move(...); home(...);
+
+Which drive:
+  - uiAlias: the Alias ID set on the drive, 1..255 and different on every drive.
+    AS715N: C13.01 (object 2013:02). The place in the cable does not matter.
+    Not found, or two drives with the same one: the axis stays offline, never another
+    drive instead. A drive with an alias above 255: no alias works. See the log.
+  - uiAlias = 0 (default): iAxis, the place among the drives on the bus. LOOK OUT: it
+    shifts when a drive in front is added, removed or not configured.
+  - Output uiDevice: the number of this drive for the SDO blocks of chapter 12.
 
 Everything is in user units of the drive (607A, 6081, 6083, 6084); the scaling is
 set on the drive. Values of 0 for Acceleration/Deceleration keep those of the drive.
@@ -360,7 +375,8 @@ Limits of the blocks themselves:
 
 The guard is not a safety function. When the cable breaks or the controller loses
 power only the drive itself can stop: use a hardware emergency stop (STO).
-In simulation only (sim_guard_test.c and ST to simulated drive), not on hardware.
+On hardware: switching on, homing and moving. Everything where the guard has to step in only
+in simulation (sim_guard_test.c and ST to simulated drive).
 
 First test on hardware (projects/MC_AB). Beforehand: connect the STO and check that it
 works; set homing (6098, 6099, 607C) and quick stop (6085) on the drive; set the
