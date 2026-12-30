@@ -40,7 +40,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PICO="$HOME/.pico-sdk"
 CODE_EXE="$LOCALAPPDATA/Programs/Microsoft VS Code/Code.exe"
-LIB_NAME=pico-ecat@1.0.0 # library made from lib/st/
+LIB_NAME=pico-ecat@1.0.1 # library made from lib/st/
 DEFAULT_TASK_MS=10      # task interval of the generated default CONFIGURATION
 
 flash=1
@@ -110,7 +110,9 @@ if [ ${#MAIN[@]} -eq 1 ]; then
     ST="${MAIN[0]}"
 else
     # No CONFIGURATION: generate a default one with every PROGRAM on 1 task.
-    mapfile -t PROGS < <(grep -h -i -o -E '^[[:space:]]*PROGRAM[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' "${FILES[@]}" \
+    # Comments are removed first: a line in one may start with the word "program".
+    mapfile -t PROGS < <(perl -0777 -ne 's{\(\*.*?\*\)|/\*.*?\*/|//[^\n]*}{ }gs; print "$_\n"' "${FILES[@]}" \
+        | grep -i -o -E '^[[:space:]]*PROGRAM[[:space:]]+[A-Za-z_][A-Za-z0-9_]*' \
         | awk '{ print $2 }' | awk '!seen[toupper($0)]++')
     [ ${#PROGS[@]} -gt 0 ] || fail "no PROGRAM and no CONFIGURATION in $PROJ"
     ST="$TMP/default_config.st"

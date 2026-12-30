@@ -74,8 +74,10 @@ FUNCTION_BLOCK ETC_CO_SdoWrite
 
   IF xAbort AND xBusy THEN
     {external
+#ifndef __wasm__
       void etc_sdo_cancel(int32_t ticket);
       etc_sdo_cancel(DITICKET);
+#endif
     }
   END_IF;
   IF xAbort OR xStart OR (xFinished AND NOT xExecute) THEN
@@ -91,8 +93,10 @@ FUNCTION_BLOCK ETC_CO_SdoWrite
     xBusy := TRUE;
     diTicket := 0;
     {external
+#ifndef __wasm__
       int64_t etc_sdo_now_us(void);
       LISTART = etc_sdo_now_us();
+#endif
     }
   END_IF;
 
@@ -101,6 +105,9 @@ FUNCTION_BLOCK ETC_CO_SdoWrite
     IF eMode = ETC_CO_EXPEDITED THEN diMode := 1; END_IF;
     IF eMode = ETC_CO_SEGMENTED THEN diMode := 2; END_IF;
     {external
+#ifdef __wasm__   // simulator of the OpenPLC Editor: no bus
+      DIRESULT = -2;  // ETC_CO_OTHER_ERROR
+#else
       int32_t etc_sdo_write(int32_t *ticket, int64_t t_start_us, uint8_t com, uint16_t device,
                             uint16_t index, uint8_t sub, uint32_t timeout_ms, const void *data,
                             uint32_t size, int32_t mode, uint32_t *abort_code, uint32_t *written);
@@ -111,6 +118,7 @@ FUNCTION_BLOCK ETC_CO_SdoWrite
       DITICKET = ticket;
       UDISDOABORT = abort_code;
       SZDATAWRITTEN = written;
+#endif
     }
     IF diResult <> 0 THEN
       xBusy := FALSE;

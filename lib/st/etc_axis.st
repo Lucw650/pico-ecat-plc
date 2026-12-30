@@ -110,20 +110,27 @@ FUNCTION_BLOCK ETC_AxisDS402
   END_IF;
 
   {external
+#ifndef __wasm__
     uint16_t etc_axis_exchange(int16_t axis, uint16_t alias, uint16_t cw, int8_t mode,
                                int32_t target, uint32_t vel, uint32_t acc, uint32_t dec, int32_t min, int32_t max,
                                uint32_t standstill, int8_t *mode_act, int32_t *pos,
                                int32_t *vel_act, uint16_t *error, uint32_t *din, uint8_t *flags,
                                uint16_t *device);
+#endif
     int8_t mode_act = SIMODEACT;
     int32_t pos = DIPOS, vel_act = DIVEL;
     uint16_t error = UIERRORCODE;
     uint32_t din = UDIDIGITALINPUT;
     uint8_t flags = 0;
     uint16_t device = 0;
+#ifdef __wasm__   // simulator of the OpenPLC Editor: no bus, the axis stays offline
+    flags = 4;
+    UISTATUS = 0x0008;
+#else
     UISTATUS = etc_axis_exchange(IAXIS, UIALIAS, UICONTROL, SIMODE, DITARGET, UDIVEL, UDIACC, UDIDEC,
                                  DIMIN, DIMAX, UDISTANDSTILL, &mode_act, &pos, &vel_act, &error,
                                  &din, &flags, &device);
+#endif
     SIMODEACT = mode_act;
     DIPOS = pos;
     DIVEL = vel_act;
