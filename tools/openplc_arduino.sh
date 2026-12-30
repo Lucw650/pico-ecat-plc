@@ -8,9 +8,13 @@
 #   tools/openplc_arduino.sh add-io <project folder>     once per project, with the project closed
 # Then in the editor: device Raspberry Pico W, the serial port of the board, Compile / Upload.
 #
-# add-io: the editor refuses addresses that no pin or device of the board has. This adds a remote
-# device "pico_ecat" with %IX0.0..7.7, %QX0.0..7.7, %IW0..15 and %QW0..15. It is never used: the
-# firmware finds the EtherCAT modules itself. Other addresses (%IX200.0, %IW300, ...) are refused.
+# add-io: the editor refuses addresses that no pin, device or server of the board has. This adds
+#   - a remote device "pico_ecat":  %IX0.0..7.7, %QX0.0..7.7, %IW0..15, %QW0..15 (EtherCAT modules)
+#   - an S7 server "pico_ecat_io":  %IX90.0..94.7 and %IW90..179 (status), %IX200.0..203.7,
+#     %QX200.0..203.7 and %IW200..202 (GPIO), %IX300.0..339.7, %IW300..339 and %QW300..339 (drives)
+# They are never used, only to make the addresses known: nothing of them is in the firmware.
+# %ID, %QD, %IB and %QB are not possible, the editor has them on no Pico. A project that got the
+# device from an older version: run add-io again.
 #
 # How: the editor builds with arduino-cli. install writes boards.local.txt (the file of the Arduino
 # platform for own changes) into the rp2040 core of the editor. For this one board it replaces
@@ -44,10 +48,13 @@ install)
     BASH_EXE="$(cygpath -m "$(cygpath -w /)")/bin/bash.exe"; BASH_EXE="${BASH_EXE//\/\///}"
     [ -f "$BASH_EXE" ] || fail "not found: $BASH_EXE"
     ME="\"$BASH_EXE\" \"$(cygpath -m "$ROOT")/tools/openplc_arduino.sh\""
+    # The S7 server of add-io must not be compiled (it needs a network): skip its config file.
+    FLAGS="$(sed -n "s/^$BOARD\.build\.extra_flags=//p" "$(core_dir)/boards.txt" | tr -d '\r')"
     cat > "$F" <<EOF
 $MARK
 # Remove: tools/openplc_arduino.sh remove (or delete this file)
 $BOARD.recipe.c.combine.pattern=$ME link "{build.source.path}" "{build.path}/{build.project_name}"
+$BOARD.build.extra_flags=$FLAGS -DS7COMM_CONFIG_H
 $BOARD.menu.uploadmethod.default.upload.tool=picoecat
 $BOARD.menu.uploadmethod.default.upload.tool.default=picoecat
 $BOARD.upload.use_1200bps_touch=false
@@ -72,6 +79,35 @@ add-io)
     PROJ="$(cygpath -u "$2")"
     [ -f "$PROJ/project.json" ] || fail "no project.json in $2"
     F="$PROJ/devices/remote/pico_ecat.json"
+    SRV="$PROJ/devices/servers/pico_ecat_io.json"
+    if [ -e "$SRV" ]; then echo "already there: $SRV"; else
+        # The editor takes the first S7 server only.
+        ! grep -lqs '"s7comm"' "$PROJ"/devices/servers/*.json || fail "the project already has an S7 server: remove it first"
+        mkdir -p "$(dirname "$SRV")"
+        {
+            printf '{"name":"pico_ecat_io","protocol":"s7comm","s7commSlaveConfig":{"server":{"enabled":true,"bindAddress":"0.0.0.0",'
+            printf '"port":102,"maxClients":1,"workIntervalMs":100,"sendTimeoutMs":3000,"recvTimeoutMs":3000,"pingTimeoutMs":10000,"pduSize":480},\n"dataBlocks":['
+            n=0
+            # type, first address, bytes, use; at most 8 blocks on a Pico
+            while read -r type start bytes text; do
+                n=$((n + 1)); [ $n = 1 ] || printf ','
+                bits=false; case "$type" in bool_*) bits=true ;; esac
+                printf '\n{"dbNumber":%d,"description":"%s","sizeBytes":%d,"mapping":{"type":"%s","startBuffer":%d,"bitAddressing":%s}}' \
+                    $n "$text" "$bytes" "$type" "$start" $bits
+            done <<'EOF'
+bool_input 90 5 bus status, clock, switches
+bool_input 200 4 GPIO inputs
+bool_input 300 40 drives: online
+bool_output 200 4 GPIO outputs
+int_input 90 180 faults of analog inputs
+int_input 200 6 GPIO analog inputs
+int_input 300 80 drives: status, error
+int_output 300 80 drives: controlword
+EOF
+            printf ']}}\n'
+        } > "$SRV"
+        echo "added: $SRV"
+    fi
     [ ! -e "$F" ] || { echo "already there: $F"; exit 0; }
     # group <name> <function code> <number> <address prefix> <1 = bits> <type>
     group() {

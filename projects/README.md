@@ -356,8 +356,18 @@ and starts the new program at once: **an axis may start to move by itself.**
 
 - For the W55RP20, or the RP2040 with `plc_board.txt`. A real Pico W cannot be used in the editor
   until `remove`.
-- `add-io` adds a remote device `pico_ecat`, only to make the addresses known to the editor:
-  `%IX0.0`..`7.7`, `%QX0.0`..`7.7`, `%IW0`..`15` and `%QW0`..`15`. Do not change it. The editor refuses
-  other addresses, such as `%IX200.0` and `%IW300`; `ETC_AxisDS402` does work.
+- `add-io` adds a remote device `pico_ecat` and an S7 server `pico_ecat_io`, only to make the
+  addresses known to the editor. They are not in the firmware. Do not change them.
+
+  | addresses | for |
+  |---|---|
+  | `%IX0.0`..`7.7`, `%QX0.0`..`7.7`, `%IW0`..`15`, `%QW0`..`15` | EtherCAT modules |
+  | `%IX90.0`..`94.7`, `%IW90`..`179` | bus status, clock bits, switches, faults |
+  | `%IX200.0`..`203.7`, `%QX200.0`..`203.7`, `%IW200`..`202` | GPIO |
+  | `%IX300.0`..`339.7`, `%IW300`..`339`, `%QW300`..`339` | drives: online, status, controlword |
+
+- The editor has no `%ID`, `%QD`, `%IB` and `%QB` on a Pico. So a drive cannot be moved through
+  `%QD300`: use `ETC_AxisDS402`. For the clock use the bits (`%IX93.5`), not `%IB93`.
+- Whether an address really exists on the board, the firmware checks at the start (see the log).
 - Close a serial monitor before Upload, otherwise the PLC cannot be stopped first.
 - The online debugger of the editor does not work.

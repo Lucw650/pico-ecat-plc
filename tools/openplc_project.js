@@ -79,7 +79,7 @@ function main() {
   const remote = walk('devices/remote').filter((f) => f !== 'devices/remote/pico_ecat.json');
   if (remote.length || (data.remoteDevices || []).length)
     errors.push(`remote devices of the editor (${remote.join(', ') || 'in project.json'}) are not supported: the firmware finds the EtherCAT modules itself`);
-  if (walk('devices/servers').length || (data.servers || []).length)
+  if (walk('devices/servers').some((f) => f !== 'devices/servers/pico_ecat_io.json') || (data.servers || []).length)
     notes.push('servers (Modbus, S7, OPC UA, ...) are not in the firmware: left out');
   if (walk('hmi').some((f) => /\.st$/i.test(f))) notes.push('HMI screens are not in the firmware: left out');
   const known = new Set(libDirs.flatMap((d) => (fs.existsSync(d) ? fs.readdirSync(d) : []))
