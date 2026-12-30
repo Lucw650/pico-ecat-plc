@@ -343,6 +343,8 @@ master, unless you install the experiment below.
 
 ### Experimental: Compile and Upload in the editor itself
 
+Step by step for a new project, in Dutch: [openplc_nieuw_project.docx](../docs/openplc_nieuw_project.docx).
+
 ```bash
 tools/openplc_arduino.sh install                       # once, and after an update of the rp2040 core
 tools/openplc_arduino.sh add-io "C:\path\to\project"   # once per project, with the project closed
