@@ -75,7 +75,8 @@ function main() {
   }
 
   // ---- things outside the program ----
-  const remote = walk('devices/remote');
+  // pico_ecat: only there to make the addresses known to the editor (tools/openplc_arduino.sh add-io).
+  const remote = walk('devices/remote').filter((f) => f !== 'devices/remote/pico_ecat.json');
   if (remote.length || (data.remoteDevices || []).length)
     errors.push(`remote devices of the editor (${remote.join(', ') || 'in project.json'}) are not supported: the firmware finds the EtherCAT modules itself`);
   if (walk('devices/servers').length || (data.servers || []).length)

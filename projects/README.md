@@ -330,8 +330,8 @@ tools/openplc_flash.sh -b w6300_pico2 "C:\path\to\project"  # another board
 
 The script takes the tasks, program instances and global variables from `project.json`, copies
 the ST files and data types to a temporary folder and runs `st_flash.sh` on it. The project does
-not change. The Compile and Upload buttons of the editor cannot be used: they build a firmware
-without the EtherCAT master.
+not change. The Compile and Upload buttons of the editor build a firmware without the EtherCAT
+master, unless you install the experiment below.
 
 - Only ST. With LD, FBD, SFC, IL, Python or C++ blocks, global variable lists, remote devices,
   tasks that are not cyclic or faster than 1 ms, or an unknown library it stops with a message.
@@ -340,3 +340,24 @@ without the EtherCAT master.
 - Left out, with a note: servers (Modbus, ...), HMI screens and RETAIN.
 - For `ETC_AxisDS402` and the SDO blocks, import `lib/stlib/pico-ecat.stlib` in the editor. In
   its simulator there is no bus: the axis stays offline.
+
+### Experimental: Compile and Upload in the editor itself
+
+```bash
+tools/openplc_arduino.sh install                       # once, and after an update of the rp2040 core
+tools/openplc_arduino.sh add-io "C:\path\to\project"   # once per project, with the project closed
+tools/openplc_arduino.sh remove                        # back to normal
+```
+
+Then choose the device **Raspberry Pico W** and the serial port of the board, save, and click
+Compile or Upload. `install` adds a `boards.local.txt` to the Arduino core of the editor, which for
+this one board replaces the linked program by the firmware of this repo. Upload stops the PLC first
+and starts the new program at once: **an axis may start to move by itself.**
+
+- For the W55RP20, or the RP2040 with `plc_board.txt`. A real Pico W cannot be used in the editor
+  until `remove`.
+- `add-io` adds a remote device `pico_ecat`, only to make the addresses known to the editor:
+  `%IX0.0`..`7.7`, `%QX0.0`..`7.7`, `%IW0`..`15` and `%QW0`..`15`. Do not change it. The editor refuses
+  other addresses, such as `%IX200.0` and `%IW300`; `ETC_AxisDS402` does work.
+- Close a serial monitor before Upload, otherwise the PLC cannot be stopped first.
+- The online debugger of the editor does not work.
