@@ -375,5 +375,5 @@ and starts the new program at once: **an axis may start to move by itself.**
 - Close a serial monitor before Upload, otherwise the PLC cannot be stopped first.
 - Ladder (LD) works here, for programs and function blocks, also mixed with ST. For such a project
   the firmware takes the C++ that the editor makes, with the library `pico-ecat` as imported in the
-  editor. The tasks must then be in order of priority. Built, not yet tested on hardware.
+  editor. The tasks must then be in order of priority. Tested on hardware with a simple block.
 - The online debugger of the editor does not work.
