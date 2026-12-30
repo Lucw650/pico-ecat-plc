@@ -88,6 +88,7 @@ tools/st_template/           Flash and Build buttons for a new project
 tools/install_extensions.ps1 install all required VS Code extensions (-Check: only show)
 tools/vscode-extension/      VS Code extension: Pico ECAT PLC icon in the activity bar (see README there)
 tools/st_flash.sh            compile the ST program, build the firmware and flash, all in one go
+tools/openplc_flash.sh       the same for a project of the OpenPLC Editor
 tools/lsp_compile.js         .st to C++ with the STruC++ compiler from the VS Code extension,
                              without opening VS Code
 ```

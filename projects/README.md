@@ -317,3 +317,26 @@ All projects share `firmware/generated/` and the build folder of their board
 `firmware/build-pico2w-w5500/` for the Pico 2 W + W5500,
 `firmware/build-w6300-pico2/` for the W6300-EVB-Pico2): these
 always hold the last project built.
+
+## Projects of the OpenPLC Editor
+
+Save the project in the editor, then from Git Bash:
+
+```bash
+tools/openplc_flash.sh "C:\path\to\project"                 # W55RP20
+tools/openplc_flash.sh -n "C:\path\to\project"              # only build
+tools/openplc_flash.sh -b w6300_pico2 "C:\path\to\project"  # another board
+```
+
+The script takes the tasks, program instances and global variables from `project.json`, copies
+the ST files and data types to a temporary folder and runs `st_flash.sh` on it. The project does
+not change. The Compile and Upload buttons of the editor cannot be used: they build a firmware
+without the EtherCAT master.
+
+- Only ST. With LD, FBD, SFC, IL, Python or C++ blocks, global variable lists, remote devices,
+  tasks that are not cyclic or faster than 1 ms, or an unknown library it stops with a message.
+- The board chosen in the editor is not used: `-b` or a file `plc_board.txt` in the project.
+- Tasks run in the order of their priority (lowest number first), but do not interrupt each other.
+- Left out, with a note: servers (Modbus, ...), HMI screens and RETAIN.
+- For `ETC_AxisDS402` and the SDO blocks, import `lib/stlib/pico-ecat.stlib` in the editor. In
+  its simulator there is no bus: the axis stays offline.
