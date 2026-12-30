@@ -333,8 +333,9 @@ the ST files and data types to a temporary folder and runs `st_flash.sh` on it. 
 not change. The Compile and Upload buttons of the editor build a firmware without the EtherCAT
 master, unless you install the experiment below.
 
-- Only ST. With LD, FBD, SFC, IL, Python or C++ blocks, global variable lists, remote devices,
-  tasks that are not cyclic or faster than 1 ms, or an unknown library it stops with a message.
+- Only ST; ladder only with Compile in the editor itself, see below. With FBD, SFC, IL,
+  Python or C++ blocks, global variable lists, remote devices, tasks that are not cyclic or
+  faster than 1 ms, or an unknown library it stops with a message.
 - The board chosen in the editor is not used: `-b` or a file `plc_board.txt` in the project.
 - Tasks run in the order of their priority (lowest number first), but do not interrupt each other.
 - Left out, with a note: servers (Modbus, ...), HMI screens and RETAIN.
@@ -372,4 +373,7 @@ and starts the new program at once: **an axis may start to move by itself.**
   `%QD300`: use `ETC_AxisDS402`. For the clock use the bits (`%IX93.5`), not `%IB93`.
 - Whether an address really exists on the board, the firmware checks at the start (see the log).
 - Close a serial monitor before Upload, otherwise the PLC cannot be stopped first.
+- Ladder (LD) works here, for programs and function blocks, also mixed with ST. For such a project
+  the firmware takes the C++ that the editor makes, with the library `pico-ecat` as imported in the
+  editor. The tasks must then be in order of priority. Built, not yet tested on hardware.
 - The online debugger of the editor does not work.

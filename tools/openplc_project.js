@@ -1,17 +1,21 @@
 // Turns a project of the OpenPLC Editor into plain .st files for tools/st_flash.sh.
 // Called by tools/openplc_flash.sh. The project itself is only read, never changed.
-// Usage: node openplc_project.js <project folder> <output folder> <library folder>...
+// Usage: node openplc_project.js [--ladder] <project folder> <output folder> <library folder>...
 //
 //   pous/**/*.st       copied as they are (line numbers in messages stay correct)
 //   datatypes/*.dt     copied as <name>.dt.st: they already hold TYPE ... END_TYPE
 //   project.json       tasks, instances and global variables -> openplc_config.st
+//   pous/**/*.ld       ladder, only with --ladder (the editor has made C++ of the project): not
+//                      copied, <output folder>/editor_cpp tells that this C++ must be used
 //
 // What the firmware cannot do, or this script does not know, is an error: the board must
 // not do something else than the editor shows without telling so.
 const fs = require('fs');
 const path = require('path');
 
-const [projDir, outDir, ...libDirs] = process.argv.slice(2);
+const args = process.argv.slice(2);
+const ladderOk = args[0] === '--ladder' && !!args.shift();
+const [projDir, outDir, ...libDirs] = args;
 const errors = [], notes = [];
 const IDENT = /^[A-Za-z_]\w*$/;
 const MIN_TASK_MS = 1;                   // PLC_TICK_MIN_US in firmware/plc_config.h
@@ -62,12 +66,18 @@ function main() {
   if ((data.globalVariableLists || []).length)
     errors.push(`global variable lists are not supported: ${data.globalVariableLists.map((l) => l.name).join(', ')}; use the global variables of the resource`);
   const programs = new Map();            // NAME -> file
+  let ladder = false;
   for (const f of walk('pous')) {
-    if (!/\.st$/i.test(f)) { errors.push(`${f}: only ST is supported`); continue; }
-    const text = read(f);
+    const isLd = /\.ld$/i.test(f);
+    // A refused file: no second message that the program in it does not exist.
+    if (!/\.st$/i.test(f)) programs.set(path.basename(f, path.extname(f)).toUpperCase(), f);
+    if (isLd && !ladderOk) { errors.push(`${f}: ladder only works with Compile and Upload in the OpenPLC Editor itself`); continue; }
+    if (!isLd && !/\.st$/i.test(f)) { errors.push(`${f}: only ST and ladder are supported`); continue; }
+    // Ladder: declarations as in ST, then the rungs as JSON.
+    const text = isLd ? read(f).split(/^\{/m)[0] : read(f);
     for (const [, n] of code(text).matchAll(/^\s*PROGRAM\s+([A-Za-z_]\w*)/gim)) programs.set(n.toUpperCase(), f);
     if (/\bRETAIN\b/i.test(code(text))) notes.push(`${f}: RETAIN has no effect, the firmware does not keep values`);
-    write(f, text);
+    if (isLd) ladder = true; else write(f, text);
   }
   for (const f of walk('datatypes')) {
     if (!/\.dt$/i.test(f)) { errors.push(`${f}: unknown file, expected .dt`); continue; }
@@ -127,6 +137,13 @@ function main() {
   // The firmware runs the tasks in the order of declaration and does not look at PRIORITY:
   // lowest number (= highest priority) first.
   const order = [...used].sort((a, b) => a.priority - b.priority);
+  if (ladder) {
+    // The C++ of the editor has the tasks in the order of project.json.
+    const declared = [...tasks.values()].filter((t) => used.has(t));
+    if (declared.some((t, i) => i && t.priority < declared[i - 1].priority))
+      errors.push('with ladder the tasks must be in order of priority in the Resource, lowest number first');
+    write('editor_cpp', '');
+  }
   const st = ['(* made by tools/openplc_flash.sh from project.json *)', 'CONFIGURATION OPENPLC_CONFIG'];
   for (const [q, vars] of Object.entries(blocks)) if (vars.length) st.push(`  VAR_GLOBAL${q}`, ...vars, '  END_VAR');
   st.push('  RESOURCE RES0 ON PLC');

@@ -11,20 +11,24 @@
 # Takes the tasks, program instances and global variables from project.json and gives everything
 # to st_flash.sh. Save the project in the editor first. The project is not changed.
 #
-# Only ST: with LD, FBD, SFC, IL, Python or C++ blocks, global variable lists, remote devices or
-# an unknown library it stops with a message. See projects/README.md.
+# Ladder only works with Compile in the editor itself (tools/openplc_arduino.sh), which calls this
+# script with -s <folder with the C++ the editor made>. With FBD, SFC, IL, Python or C++ blocks,
+# global variable lists, remote devices or an unknown library it stops with a message.
+# See projects/README.md.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CODE_EXE="$LOCALAPPDATA/Programs/Microsoft VS Code/Code.exe"
 fail() { echo; echo "FAILED: $*" >&2; exit 1; }
-usage() { sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
+usage() { sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2; }
 
 opts=()
-while getopts "nb:h" opt; do
+SRC=""; ladder=()
+while getopts "nb:s:h" opt; do
     case $opt in
         n) opts+=(-n) ;;
         b) opts+=(-b "$OPTARG") ;;
+        s) SRC="$OPTARG"; ladder=(--ladder) ;;
         *) usage ;;
     esac
 done
@@ -48,8 +52,16 @@ EXT="$(ls -d "$HOME"/.vscode/extensions/autonomylogic.strucpp-vscode-* 2>/dev/nu
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 echo "== 0. OpenPLC Editor project $PROJ =="
-ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/openplc_project.js" "$PROJ" "$WORK" "$ROOT/lib/stlib" "$EXT/bundled-libs" \
+ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/openplc_project.js" ${ladder[@]+"${ladder[@]}"} "$PROJ" "$WORK" "$ROOT/lib/stlib" "$EXT/bundled-libs" \
     || fail "this project cannot run on the board (see ERROR lines above)"
+
+# ---- ladder: the C++ of the editor, only the program and not its Arduino files ----
+if [ -f "$WORK/editor_cpp" ]; then
+    echo "ladder: with the C++ that the editor made"
+    mkdir "$WORK/generated"
+    cp "$SRC"/generated.hpp "$SRC"/configuration.cpp "$SRC"/pou_*.cpp "$WORK/generated/" || fail "no C++ of the editor in $SRC"
+    opts+=(-g "$WORK/generated")
+fi
 
 # ---- the rest: st_flash.sh; messages name the files of the project, not the copies ----
 WORK_U="$WORK" WORK_W="$(cygpath -w "$WORK")" PROJ_U="$PROJ" PROJ_W="$(cygpath -w "$PROJ")"

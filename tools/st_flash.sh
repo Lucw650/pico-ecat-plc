@@ -12,6 +12,7 @@
 #              (WIZnet W6300-EVB-Pico2, EtherCAT + GPIO);
 #              default: the board in <project>/plc_board.txt (written by the
 #              Board button in VS Code), without that file w55rp20
+#   -g folder  use the C++ in this folder instead of step 1 (tools/openplc_flash.sh)
 #
 # Project: all .st files in projects/<name>/ and its subfolders are
 # compiled together, e.g. main.st + function blocks in their own files.
@@ -45,11 +46,13 @@ DEFAULT_TASK_MS=10      # task interval of the generated default CONFIGURATION
 
 flash=1
 BOARD=""
-while getopts "nb:h" opt; do
+CPP=""
+while getopts "nb:g:h" opt; do
     case $opt in
         n) flash=0 ;;
         b) BOARD="$OPTARG" ;;
-        *) sed -n '2,37p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
+        g) CPP="$OPTARG" ;;
+        *) sed -n '2,38p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 2 ;;
     esac
 done
 shift $((OPTIND - 1))
@@ -132,6 +135,10 @@ fi
 
 # ---- 1. ST -> C++ ----
 if [ ${#MAIN[@]} -eq 1 ]; then LABEL="${ST#$PROJ/}"; else LABEL="default CONFIGURATION (generated)"; fi
+if [ -n "$CPP" ]; then
+step "1. C++ from $CPP"
+OUT="$CPP"
+else
 step "1. $LABEL -> C++ (project $PROJ)"
 SERVER="$(ls -d "$HOME"/.vscode/extensions/autonomylogic.strucpp-vscode-*/out/server.js 2>/dev/null | sort -V | tail -1)"
 [ -n "$SERVER" ] || fail "STruC++ extension not found in ~/.vscode/extensions"
@@ -143,6 +150,7 @@ ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/lsp_compile.js" "$SERVER" "$LIB_
     || fail "error in the library lib/st (see ERROR lines above)"
 ELECTRON_RUN_AS_NODE=1 "$CODE_EXE" "$ROOT/tools/lsp_compile.js" "$SERVER" "$ST" "$OUT" "--workspace=$(cygpath -w "$PROJ")" "--libs=$(cygpath -w "$LIBS")" --clock \
     || fail "error in the ST code (see ERROR lines above)"
+fi
 ls "$OUT"/*.cpp >/dev/null 2>&1 || fail "no C++ generated"
 GEN="$ROOT/firmware/generated"
 mkdir -p "$GEN"

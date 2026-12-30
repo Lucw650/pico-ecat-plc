@@ -147,7 +147,7 @@ link)
     fi
     echo "pico-ecat-plc: firmware instead of the Arduino program"
     rm -f "$OUT.elf"
-    bash "$ROOT/tools/openplc_flash.sh" -n "$PROJ"
+    bash "$ROOT/tools/openplc_flash.sh" -n -s "$SKETCH/../../src" "$PROJ"
     cp "$ROOT/firmware/$DIR/pico_ecat_plc.elf" "$OUT.elf" ;;
 
 upload)
